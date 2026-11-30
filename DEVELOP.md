@@ -44,13 +44,15 @@ workflow 在 `.github/workflows/`（T100）。CI 构建环境与本地 flake 不
 | workflow | 触发 | 干什么 |
 | --- | --- | --- |
 | `ci.yml` | push / PR 到 `main`，或手动 dispatch | `assembleDebug` + `testDebugUnitTest` + `:pinyin:test` + `assembleRelease`（不含视觉回归与模拟器测试） |
-| `release.yml` | push `v*` tag | 门禁（tag = versionName）→ 抽取 CHANGELOG 版本节 → `assembleRelease` → 直发 GitHub Release，附件 `sofatype-<版本>-unsigned.apk` |
+| `release.yml` | push `v*` tag | 门禁（tag = versionName）→ 抽取 CHANGELOG 版本节 → `assembleRelease` → 直发 GitHub Release，附件 `sofatype-<版本>.apk`（T105 后已无 `-unsigned` 命名） |
+| `pages.yml` | push `v*` tag（随发版），或手动 dispatch | 构建官网（Hugo + OINK，源码在 `site/`）并发布到 GitHub Pages：https://zsxh.github.io/sofatype/（与 Release 同刻上线；非发版的内容修正走手动 dispatch） |
 
 发版流程（版本号随发布批次人工递增，决策 19）：
 
 1. 递增 `app/build.gradle.kts` 的 `versionName` / `versionCode`；
 2. 把 `CHANGELOG.md`「未发布」节改名为版本号 + 日期（Release workflow 从这里抽取发布正文，找不到该节会失败）；
-3. 提交后打 tag 推送：`git tag v<版本> && git push origin v<版本>`；Release 直发，无草稿环节。
+3. 同步官网 `site/data/home/zh.yaml`：下载直链资产名（`sofatype-<版本>.apk`）与 eyebrow 版本号（`v<版本>`）改成新版本号（gh-proxy 加速前缀不变），随发版提交一起推送；
+4. 提交后打 tag 推送：`git tag v<版本> && git push origin v<版本>`；Release 直发（无草稿环节），同时 `pages.yml` 与 Release 同刻重建官网。
 
 workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖缓存与 wrapper 校验由 `gradle/actions/setup-gradle`（basic provider）承担。
 
