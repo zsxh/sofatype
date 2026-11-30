@@ -1,0 +1,92 @@
+# Pages：push v* tag 时随发版重建官网并发布到 GitHub Pages（与 Release 同刻上线）
+#
+# 站点源码在 site/ 子目录（Hugo + OINK 主题，主题版本固定于 site/go.mod）。
+# 官网内容与发版强耦合（下载直链 / 版本号），按 tag 触发保证官网与 APK 同刻原子上线，
+# 避免发版提交先推 main 时官网抢先挂出新版本的下载直链（届时 APK 尚不存在）。
+# 非发版的官网内容修正：手动 dispatch 一次即可部署。
+# 构建口径按 OINK 部署文档（https://oink.pgsty.com/zh/docs/admin/deploy/）：
+# GOWORK / HUGO_MODULE_WORKSPACE 关闭、production 环境、--printPathWarnings（告警只读日志、不失败）、
+# --baseURL 取 configure-pages 算出的项目站点地址（https://zsxh.github.io/sofatype/）。
+# 首次启用：仓库 Settings → Pages → Build and deployment，Source 设为 GitHub Actions，
+# 之后手动 dispatch 一次（或等下一次发版 tag）完成首次部署。
+name: Pages
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+env:
+  # 同级 checkout 的 workspace 绝不能参与 CI 构建
+  GOWORK: off
+  HUGO_MODULE_WORKSPACE: off
+  HUGO_CACHEDIR: ${{ github.workspace }}/site/.hugo_cache
+
+defaults:
+  run:
+    working-directory: site
+
+jobs:
+  build:
+    name: 构建官网
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 安装 Go（Hugo Module 拉取主题用）
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache-dependency-path: site/go.sum
+
+      - name: 配置 GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: 安装 Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: latest
+
+      - name: 记录构建工具版本
+        run: |
+          go version
+          hugo version
+
+      - name: 下载 OINK 主题
+        run: go mod download github.com/pgsty/oink
+
+      - name: 构建
+        run: |
+          hugo --cleanDestinationDir --gc --minify --environment production \
+            --printPathWarnings \
+            --baseURL "${{ steps.pages.outputs.base_url }}/"
+
+      - name: 上传 Pages 产物
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  deploy:
+    name: 发布
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: 发布
+        id: deployment
+        uses: actions/deploy-pages@v5

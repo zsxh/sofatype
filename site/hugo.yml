@@ -1,0 +1,49 @@
+title: SofaType
+baseURL: https://zsxh.github.io/sofatype/
+defaultContentLanguage: zh
+# enableGitInfo: true # 完成首次 Git 提交后再打开，用于显示页面「最后修改」时间
+
+languages:
+  zh:
+    label: 简体中文
+    locale: zh-CN
+    weight: 1
+    title: SofaType
+    params:
+      description: Android TV 上的开源输入法：电视键盘与跨屏输入。
+
+# 三项 Goldmark 前置：OINK 的原生 Markdown 组件依赖它们
+markup:
+  goldmark:
+    renderer:
+      unsafe: true # 允许内容里的行内 HTML
+    parser:
+      attribute:
+        block: true # 支持 {.steps} {.cards} {caption=} 等属性行
+      wrapStandAloneImageWithinParagraph: false # 块级图片才能携带属性行
+  highlight:
+    noClasses: false # 代码高亮随深浅色模式切换
+
+params:
+  offline_search: true # 本地全文搜索 + 命令面板
+  logo: icons/logo.png # 导航栏品牌 Logo（app 图标）
+  github_repo: https://github.com/zsxh/sofatype
+  # 当前版本号出现在 data/home/zh.yaml 的 hero eyebrow 与下载直链里，发版时同步更新
+  copyright:
+    authors: '[SofaType](https://github.com/zsxh/sofatype)'
+    from_year: 2026
+  ui:
+    preset: paper # 默认外观：Paper
+    preset_menu: [paper, slate, github, ink, news, terminal] # 外观菜单六套预设
+    dark_mode: true # 开启深色模式
+    image_zoom: true # 图片点击浮窗放大（主题内置 dialog）
+    footer_style: fat
+
+outputs:
+  home: [HTML, markdown, LLMS] # llms.txt
+  page: [HTML, markdown] # 每页 Markdown 副本
+  section: [HTML, RSS, print, markdown]
+
+module:
+  imports:
+    - path: github.com/pgsty/oink

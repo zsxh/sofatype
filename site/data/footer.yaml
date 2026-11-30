@@ -1,0 +1,13 @@
+brand:
+  name: SofaType
+  logo: icons/logo.png # 显式给出站点相对路径：v1.8.0 页脚在子路径部署下会把默认 logoURL 双拼前缀
+  tagline: Android TV 上的开源输入法。
+  slogan: 沙发上打字。
+columns:
+  - title: 版本
+    links:
+      - { label: 全部版本, url: 'https://github.com/zsxh/sofatype/releases', external: true }
+  - title: 项目
+    links:
+      - { label: GitHub 仓库, url: 'https://github.com/zsxh/sofatype', external: true }
+      - { label: 反馈问题, url: 'https://github.com/zsxh/sofatype/issues', external: true }

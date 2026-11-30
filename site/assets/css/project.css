@@ -1,0 +1,166 @@
+/* 站点覆盖样式：最窄钩子，随主题升级保持兼容 */
+
+/* 界面预览：三等分缩略图填满一行，点击走主题内置 image zoom 浮窗。
+   markdown 分区默认 860px 正文宽度会把栅格压窄、右侧大片留空，
+   这里对本分区解除限制，让缩略图撑满版心。
+   主题的 trigger 按钮是 fit-content 定宽（靠 img 属性宽高撑起），
+   在栅格里会循环塌缩，这里显式改为随列宽伸缩。 */
+.preview-shots .td-landing-markdown {
+  max-inline-size: none;
+}
+
+.preview-shots .shot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.5vw, 20px);
+}
+
+.preview-shots .shot-grid figure {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.preview-shots .shot-grid figure img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--td-line);
+  border-radius: 10px;
+}
+
+/* JS 包上 trigger 按钮后同样撑满列宽，保证缩略图不塌缩 */
+.preview-shots .shot-grid .td-image-zoom__trigger {
+  inline-size: 100%;
+}
+
+.preview-shots .shot-grid .td-image-zoom__trigger > img {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* 手机竖版整图：与相邻 16:10 卡等高，整图 contain 居中，
+   底色取截图自身背景（#07080c），两侧留白读作图片背景而非空位 */
+.preview-shots .shot-grid figure.shot-phone img {
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: #07080c;
+}
+
+.preview-shots figcaption {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+}
+
+.preview-shots figcaption strong {
+  color: var(--td-ink);
+}
+
+.preview-shots .shot-hint {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  color: var(--bs-secondary-color);
+}
+
+@media (max-width: 640px) {
+  .preview-shots .shot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* 单列时手机竖图不用 16:10 暗底（宽黑卡包小图很难看），
+     恢复自然纵横比并限宽居中 */
+  .preview-shots .shot-grid figure.shot-phone .td-image-zoom__trigger {
+    inline-size: auto;
+  }
+
+  .preview-shots .shot-grid figure.shot-phone img {
+    aspect-ratio: auto;
+    object-fit: initial;
+    background: none;
+    inline-size: auto;
+    max-inline-size: 280px;
+    margin-inline: auto;
+  }
+}
+
+/* 浮窗：无底框、无遮罩，尺寸恰为图片本身，屏幕居中。
+   主题默认给 surface 加了底色/边框/内边距/阴影且近乎全屏，
+   这里全部去除；inset + margin auto + fit-content 保证居中。 */
+.td-image-zoom {
+  inset: 0;
+  inline-size: fit-content;
+  block-size: fit-content;
+  max-inline-size: 100vw;
+  max-block-size: 100dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.td-image-zoom::backdrop {
+  background: transparent;
+}
+
+.td-image-zoom__surface {
+  inline-size: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.td-image-zoom__image {
+  display: block;
+  max-inline-size: 100vw;
+  max-block-size: 100dvh;
+  inline-size: auto;
+  block-size: auto;
+  border-radius: 0;
+}
+
+/* 无底框时图注悬空难读，随框一起去掉（无障碍描述仍由 alt 承担） */
+.td-image-zoom__caption {
+  display: none;
+}
+
+/* 浮窗左右切换按钮（站点脚本注入，见 hooks/body-end.html） */
+.td-image-zoom__nav {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(7, 8, 12, 0.55);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.td-image-zoom__nav:hover {
+  background: rgba(7, 8, 12, 0.8);
+}
+
+.td-image-zoom__nav:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.td-image-zoom__nav--prev {
+  inset-inline-start: 12px;
+}
+
+.td-image-zoom__nav--next {
+  inset-inline-end: 12px;
+}

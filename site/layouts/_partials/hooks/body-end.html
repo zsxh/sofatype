@@ -1,0 +1,51 @@
+<script>
+/* 站点扩展：界面预览浮窗的左右切换。OINK 的 image zoom 是单图浮窗，
+   这里基于它的 dialog 注入上一张/下一张按钮与方向键切换，
+   图片清单来自 .shot-grid 里带 data-td-image-zoom 的缩略图。 */
+(() => {
+  'use strict';
+  const dialog = document.querySelector('[data-td-image-zoom-dialog]');
+  const grid = document.querySelector('.preview-shots .shot-grid');
+  if (!dialog || !grid) return;
+  const image = dialog.querySelector('[data-td-image-zoom-image]');
+  if (!image) return;
+  const shots = [...grid.querySelectorAll('img[data-td-image-zoom]')].map((im) => ({
+    src: im.getAttribute('data-td-image-zoom') || im.getAttribute('src'),
+    alt: im.getAttribute('alt') || ''
+  }));
+  if (shots.length < 2) return;
+  let index = 0;
+  const show = (i) => {
+    index = (i + shots.length) % shots.length;
+    image.src = shots[index].src;
+    image.alt = shots[index].alt;
+  };
+  const makeNav = (dir, label, glyph) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `td-image-zoom__nav td-image-zoom__nav--${dir}`;
+    button.setAttribute('aria-label', label);
+    button.textContent = glyph;
+    button.addEventListener('click', () => show(index + (dir === 'next' ? 1 : -1)));
+    return button;
+  };
+  const surface = dialog.querySelector('.td-image-zoom__surface');
+  if (!surface) return;
+  surface.append(makeNav('prev', '上一张', '‹'), makeNav('next', '下一张', '›'));
+  document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element) || !dialog.open) return;
+    /* 点击目标可能是缩略图本身，也可能是 JS 包上的 trigger 按钮 */
+    const zoomImg =
+      e.target.closest('.shot-grid [data-td-image-zoom]') ||
+      e.target.closest('.td-image-zoom__trigger')?.querySelector('img[data-td-image-zoom]');
+    if (!zoomImg) return;
+    const i = shots.findIndex((s) => s.src === zoomImg.getAttribute('data-td-image-zoom'));
+    if (i >= 0) index = i;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!dialog.open) return;
+    if (e.key === 'ArrowLeft') show(index - 1);
+    else if (e.key === 'ArrowRight') show(index + 1);
+  });
+})();
+</script>

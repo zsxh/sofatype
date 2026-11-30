@@ -1,0 +1,62 @@
+sections:
+  - hero
+  - cards
+  - { type: markdown, key: preview }
+  - cta
+
+hero:
+  align: center
+  eyebrow: v0.2.4 · Android TV 输入法 · 开源
+  title_lines:
+    - words: [{ text: SofaType }]
+    - words: [{ text: 沙发上打字 }]
+  lead: 为遥控器设计的电视键盘与拼音候选，手机扫码即用的跨屏输入。
+  note: 要求 Android 6.0+ · 输入内容不持久化、不上传云端
+  note_icon: fa-solid fa-circle-info
+  actions:
+    # 唯一下载入口；经 gh-proxy.com 加速，发版时同步更新资产文件名（sofatype-<版本>.apk）。
+    # 代理失效时的兜底：去掉前缀即为 GitHub 直链，或引导用户走页脚「全部版本」。
+    - { label: 下载 APK, url: 'https://gh-proxy.com/https://github.com/zsxh/sofatype/releases/latest/download/sofatype-0.2.4.apk', icon: fa-solid fa-download, style: primary }
+    - { label: GitHub 仓库, url: 'https://github.com/zsxh/sofatype', icon: fa-brands fa-github, style: ghost, external: true }
+
+cards:
+  eyebrow: 它能做什么
+  title: 一套输入法，两种用法
+  columns: 2
+  items:
+    - title: TV 键盘
+      desc: 为遥控器设计的键盘布局，方向键焦点导航，支持拼音输入与候选词。
+      icon: fa-solid fa-keyboard
+    - title: 跨屏输入
+      desc: 电视出示二维码，手机扫码打开网页即可远程打字，内容实时上屏。
+      icon: fa-solid fa-mobile-screen-button
+
+preview:
+  eyebrow: 界面预览
+  title: 看一眼再用
+  class: preview-shots
+  body: |
+    <div class="td-content">
+      <div class="shot-grid">
+        <figure>
+          <img src="images/tv-keyboard-thumb.webp" alt="TV 键盘界面" width="800" height="500" loading="eager" data-td-image-zoom="images/tv-keyboard.webp">
+          <figcaption><strong>TV 键盘</strong> · 遥控器键盘与拼音候选</figcaption>
+        </figure>
+        <figure>
+          <img src="images/remote-tv-thumb.webp" alt="电视端接收界面" width="800" height="500" loading="eager" data-td-image-zoom="images/remote-tv.webp">
+          <figcaption><strong>电视端接收</strong> · 扫码配对，实时上屏</figcaption>
+        </figure>
+        <figure class="shot-phone">
+          <img src="images/remote-h5-thumb.webp" alt="手机远程输入页" width="360" height="779" loading="eager" data-td-image-zoom="images/remote-h5-large.webp">
+          <figcaption><strong>手机远程输入</strong> · 扫码即开的网页</figcaption>
+        </figure>
+      </div>
+      <p class="shot-hint">点击任意图片，浮窗放大查看细节。</p>
+    </div>
+
+cta:
+  title: 开源，且免费
+  text: 源码与安装包都在 GitHub 仓库发布，问题与建议欢迎提 issue。
+  label: 前往 GitHub 仓库
+  url: 'https://github.com/zsxh/sofatype'
+  style: primary
