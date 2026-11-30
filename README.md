@@ -14,7 +14,7 @@ Android TV 输入法：电视端键盘 + 跨屏输入（电视出二维码、手
 - **跨屏输入**：电视端起局域网 HTTP/WS 服务并展示二维码，手机扫码打开 H5 页远程打字，实时上屏电视焦点输入框。
 - **设置页**：输入法设置，含测试打字页与调试日志（release 同样可用）。
 
-技术要点：纯 Kotlin，无第三方 SDK（仅二维码用 ZXing core）；自研拼音引擎 + 内置 AOSP 谷歌拼音词库（Apache-2.0）；H5 纯原生 HTML/CSS/JS、打包进 APK 本地下发，不依赖任何外部服务；输入内容不出电视，服务仅监听局域网接口。
+技术要点：纯 Kotlin，运行库仅 ZXing core（二维码）与 Timber（日志）；自研拼音引擎 + 内置 AOSP 谷歌拼音词库（Apache-2.0）；H5 纯原生 HTML/CSS/JS、打包进 APK 本地下发，不依赖任何外部服务；输入内容不出电视，服务仅监听局域网接口。
 
 ## 界面
 
@@ -57,3 +57,17 @@ AI agent 协作规范见 [AGENTS.md](AGENTS.md)。
 ## 许可
 
 本项目代码以 [Apache License 2.0](LICENSE) 发布。内置词库数据各有条款：AOSP 谷歌拼音词库（Apache-2.0）、THUOCL（MIT）等，逐源登记见 [NOTICE](NOTICE) 与 [docs/DICTS.md](docs/DICTS.md)。
+
+## 致谢
+
+本项目受益于以下开源项目与开放数据，一并致谢：
+
+| 项目 | 用途 | 许可 |
+| --- | --- | --- |
+| [DeepSeek Harness](https://www.deepseek.com/harness/)（[GitHub](https://github.com/deepseek-ai/deepseek-harness)） | AI Agent 协作开发环境（本仓库开发所用） | MIT |
+| [Open Artifact](https://github.com/JimLiu/open-artifact) | AI 协作产物工具（文档 / 看板等，本地纯文件保存） | Apache-2.0 |
+| [Oink](https://oink.pgsty.com/)（[GitHub](https://github.com/pgsty/oink)） | 官网 Hugo 主题（[site/](site/)，发布于 GitHub Pages） | Apache-2.0 |
+| [AOSP 谷歌拼音词库](https://android.googlesource.com/platform/packages/inputmethods/PinyinIME/) | 主词库来源 | Apache-2.0 |
+| [THUOCL 清华大学开放中文词库](https://github.com/thunlp/THUOCL) | 热词源 | MIT |
+
+其他第三方词库数据（国家语言资源监测中心年度网络用语、《咬文嚼字》年度流行语等）与逐源条款见 [NOTICE](NOTICE) 与 [docs/DICTS.md](docs/DICTS.md)。
