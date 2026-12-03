@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 下一个可用编号 | **T109** |
-| 最后已用编号 | T108（2026-12-03 取号：lint 终态余量治理 StaticFieldLeak 修复 + GradleDependency 处置，户主会话拍板） |
-| 最近更新 | 2026-12-03（T108 取号：RemoteInputServerManager 静态态去 Context 化（改存 ConnectivityManager，受阻回退 @Suppress 留痕）+ GradleDependency 5 条处置拍板点；下一编号 T109） |
+| 下一个可用编号 | **T111** |
+| 最后已用编号 | T110（2026-12-03 取号：AGP 8.2.2 升级消除 Kotlin 2.3 元数据降级告警，户主会话拍板） |
+| 最近更新 | 2026-12-03（T110 取号：AGP 锚定规则 = 与 Gradle 8.14.4 / KGP 2.3.21 / JDK 17 / compileSdk 34 同时兼容的最高稳定版（Gradle 升级须另拍板），lintVital 降级告警消除为验收硬指标；detekt 2.0 与 compileSdk 升级为非目标；下一编号 T111） |
 
 ## 取号规则
 
