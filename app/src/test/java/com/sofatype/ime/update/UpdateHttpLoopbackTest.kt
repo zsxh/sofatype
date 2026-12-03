@@ -15,12 +15,13 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.SocketException
+import kotlin.io.path.createTempDirectory
 
 class UpdateHttpLoopbackTest {
 
     private val loopback: InetAddress = InetAddress.getLoopbackAddress()
     private val servers = mutableListOf<TinyServer>()
-    private val tempDir = createTempDir()
+    private val tempDir = createTempDirectory().toFile()
 
     @After
     fun tearDown() {

@@ -15,10 +15,11 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.SocketException
+import kotlin.io.path.createTempDirectory
 
 class UpdateSettingsChainIntegrationTest {
 
-    private val tempDir = createTempDir()
+    private val tempDir = createTempDirectory().toFile()
     private val servers = mutableListOf<TinyServer>()
 
     @After
