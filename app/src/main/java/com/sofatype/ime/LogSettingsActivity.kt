@@ -65,7 +65,7 @@ class LogSettingsActivity : Activity() {
         )
 
         rowSwitch.setOnClickListener { toggleSwitch() }
-        rowSize.setOnClickListener {  }
+        rowSize.setOnClickListener { }
         rowView.setOnClickListener { openViewer() }
         btnViewLogs.setOnClickListener { openViewer() }
 
@@ -96,7 +96,6 @@ class LogSettingsActivity : Activity() {
     }
 
     override fun onBackPressed() {
-
         finish()
     }
 
@@ -145,13 +144,17 @@ class LogSettingsActivity : Activity() {
         for (i in choices.indices) {
             val selected = choices[i] == current
             sizeOptionTexts[i].setTextColor(getColor(if (selected) R.color.accent_text else R.color.text_dim))
-            sizeOptionTexts[i].setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            sizeOptionTexts[i].setTypeface(
+                null,
+                if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+            )
             sizeOptionBars[i].visibility = if (selected) View.VISIBLE else View.GONE
         }
     }
 
     private fun refreshRowDescriptions() {
-        val switchState = getString(if (DebugLogStore.isEnabled) R.string.log_switch_state_on else R.string.log_switch_state_off)
+        val switchState =
+            getString(if (DebugLogStore.isEnabled) R.string.log_switch_state_on else R.string.log_switch_state_off)
         rowSwitch.contentDescription = getString(R.string.cd_log_switch_row, switchState)
         rowSize.contentDescription = getString(
             R.string.cd_log_size_row,
@@ -203,7 +206,7 @@ class LogSettingsActivity : Activity() {
             }
             SettingsKeyRouter.Route.FOCUS_LEFT -> moveFocusOrAdjustSize(event, step = -1)
             SettingsKeyRouter.Route.FOCUS_RIGHT -> moveFocusOrAdjustSize(event, step = +1)
-            else -> moveFocus(event, route)
+            else -> moveFocus(route)
         }
     }
 
@@ -213,13 +216,13 @@ class LogSettingsActivity : Activity() {
             adjustSize(step)
             return true
         }
-        return consumeOrMoveFocus(event, SettingsKeyRouter.route(event.keyCode))
+        return consumeOrMoveFocus(SettingsKeyRouter.route(event.keyCode))
     }
 
-    private fun moveFocus(event: KeyEvent, route: SettingsKeyRouter.Route): Boolean =
-        consumeOrMoveFocus(event, route)
+    private fun moveFocus(route: SettingsKeyRouter.Route): Boolean =
+        consumeOrMoveFocus(route)
 
-    private fun consumeOrMoveFocus(event: KeyEvent, route: SettingsKeyRouter.Route): Boolean {
+    private fun consumeOrMoveFocus(route: SettingsKeyRouter.Route): Boolean {
         val root = window.decorView as? ViewGroup ?: return true
         val focused = root.findFocus()
         val next = FocusFinder.getInstance().findNextFocus(root, focused, SettingsKeyRouter.focusDirection(route))

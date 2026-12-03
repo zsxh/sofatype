@@ -8,20 +8,20 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
+import com.android.resources.NightMode
 import com.android.resources.ScreenOrientation
 import com.android.resources.ScreenRatio
 import com.android.resources.ScreenSize
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
 import com.sofatype.ime.Cell
 import com.sofatype.ime.Key
 import com.sofatype.ime.KeyboardLayout
 import com.sofatype.ime.LanguageMode
 import com.sofatype.ime.R
-import com.android.resources.Density
-import com.android.resources.NightMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
 
 class KeyboardVisualRegressionTest {
 
@@ -54,8 +54,6 @@ class KeyboardVisualRegressionTest {
         val keyHeight = res.getDimensionPixelSize(R.dimen.ime_key_height)
         val spacing = res.getDimensionPixelSize(R.dimen.ime_key_spacing)
         val spacerWidth = res.getDimensionPixelSize(R.dimen.ime_column_spacer)
-        val textPx = res.getDimension(R.dimen.ime_key_text)
-        val fnTextPx = res.getDimension(R.dimen.ime_key_fn_text)
 
         val mode = if (chinese) LanguageMode.CHINESE else LanguageMode.ENGLISH
         val root = LinearLayout(context).apply {

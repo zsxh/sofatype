@@ -9,7 +9,6 @@ class FocusContrastTest {
     private val bg = rgb(0x06080C)
     private val card = rgb(0x12161E)
     private val key = rgb(0x1D242F)
-    private val keyHover = rgb(0x242C39)
     private val accent = rgb(0x38BDF8)
     private val accentText = rgb(0x7DD3FC)
     private val onAccent = rgb(0x052330)
@@ -74,7 +73,6 @@ class FocusContrastTest {
 
     @Test
     fun `键帽焦点态文字对比度达标`() {
-
         val focusOnCard = over(accentWashStrong, card)
 
         assertContrast("键帽字符焦点 text_body on wash_strong@card", textBody, focusOnCard, 3.0)
@@ -88,7 +86,6 @@ class FocusContrastTest {
 
     @Test
     fun `主色淡底元素焦点态文字对比度达标`() {
-
         val focusOnCard = over(accentWashStrong, card)
         val focusOnBg = over(accentWashStrong, bg)
 
@@ -102,13 +99,11 @@ class FocusContrastTest {
 
     @Test
     fun `状态键非当前态压暗字符对比度核查`() {
-
         assertContrast("状态键非当前态 text_faint on key", over(textFaint, key), key, 3.0)
     }
 
     @Test
     fun `焦点描边与承载底色对比度达标`() {
-
         val focusOnCard = over(accentWashStrong, card)
         assertContrast("焦点描边(border over wash_strong@card) vs card", over(borderAccent, focusOnCard), card, 3.0)
         assertContrast("焦点描边(border over card) vs card", over(borderAccent, card), card, 3.0)
@@ -116,7 +111,6 @@ class FocusContrastTest {
 
     @Test
     fun `手机H5页按钮文字对比度达标`() {
-
         assertContrast("H5 上屏按钮 on_accent on accent", onAccent, accent, 4.5)
 
         assertContrast("H5 次级按钮 text_secondary on key", textSecondary, key, 4.5)

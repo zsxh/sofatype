@@ -32,7 +32,7 @@ class TestTypingActivity : Activity() {
 
         val content = findViewById<View>(R.id.test_typing_content)
 
-        if (TestTypingGate.contentVisible(BuildConfig.DEBUG)) {
+        if (TestTypingGate.contentVisible()) {
             content.visibility = View.VISIBLE
             val input = findViewById<EditText>(R.id.test_input)
             val input2 = findViewById<EditText>(R.id.test_input_2)
@@ -60,7 +60,6 @@ class TestTypingActivity : Activity() {
                 if (imeShown != lastImeShown) {
                     Timber.tag(FOCUS_LOG_TAG).i("输入法可见性 imeShown=$imeShown visibleBottom=${frame.bottom}")
                     if (!imeShown) {
-
                         val focusedEditor = editors.firstOrNull { it.hasFocus() }
                         val target = SettingsFocusTakeover.takeoverTarget(focusedEditor, input)
                         if (SettingsFocusTakeover.shouldTakeFocus(imeShown, focusedEditor != null)) {
@@ -102,7 +101,6 @@ class TestTypingActivity : Activity() {
     }
 
     override fun onDestroy() {
-
         imeChangedReceiver?.let { unregisterReceiver(it) }
         imeChangedReceiver = null
 
@@ -125,7 +123,6 @@ class TestTypingActivity : Activity() {
                 true
             }
             SettingsKeyRouter.Route.CONFIRM -> {
-
                 val focused = window.decorView.findFocus()
                 if (SettingsKeyRouter.confirmActivatesIme(focused) && focused is EditText) {
                     val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager

@@ -85,7 +85,6 @@ class RemoteInputServer(
         }
         val serverSocket = ServerSocket()
         try {
-
             serverSocket.setReuseAddress(true)
             serverSocket.bind(InetSocketAddress(bindAddress, requestedPort))
         } catch (e: BindException) {
@@ -152,7 +151,6 @@ class RemoteInputServer(
             client.tcpNoDelay = true
             client.use { serve(it) }
         } catch (_: Exception) {
-
         } finally {
             connections.remove(client)
         }
@@ -196,7 +194,7 @@ class RemoteInputServer(
                             runCatching { socket.close() }
                         },
                     )
-                    wsLoop(input, output, delegate, socket, writer)
+                    wsLoop(input, delegate, socket, writer)
                 } finally {
                     writer.shutdown()
 
@@ -235,7 +233,6 @@ class RemoteInputServer(
 
     private fun wsLoop(
         input: BufferedInputStream,
-        output: java.io.OutputStream,
         delegate: WsSessionDelegate?,
         socket: Socket,
         writer: ConnectionWriter,
@@ -266,7 +263,9 @@ class RemoteInputServer(
                                     )
                                 }
                                 if (reply is WsReply.TextThenClose) {
-                                    writer.writeRaw(WsFrameCodec.encode(WsOpcode.CLOSE, closeCodeBytes(reply.closeCode)))
+                                    writer.writeRaw(
+                                        WsFrameCodec.encode(WsOpcode.CLOSE, closeCodeBytes(reply.closeCode))
+                                    )
 
                                     awaitPeerClose(input, socket)
                                     return
@@ -279,7 +278,6 @@ class RemoteInputServer(
                 }
             }
         } catch (e: WsProtocolException) {
-
             runCatching {
                 writer.writeRaw(WsFrameCodec.encode(WsOpcode.CLOSE, closeCodeBytes(e.closeCode)))
             }
@@ -299,7 +297,6 @@ class RemoteInputServer(
         try {
             while (System.currentTimeMillis() < deadline) {
                 if (input.available() > 0) {
-
                     val frame = try {
                         WsFrameCodec.readFrom(input)
                     } catch (_: java.io.IOException) {
