@@ -16,7 +16,6 @@ class T54DefectFixTest {
 
     @Test
     fun `焦点接管仅在可见性跳变沿执行且目标为编辑框`() {
-
         val layoutIdx = carrier.indexOf("imeShown != lastImeShown")
         assertTrue("可见性跳变沿判定存在（防非沿布局抢焦点）", layoutIdx >= 0)
         val edgeEnd = carrier.indexOf("lastImeShown = imeShown", layoutIdx)
@@ -27,7 +26,8 @@ class T54DefectFixTest {
             edgeBody.contains("SettingsFocusTakeover.shouldTakeFocus("),
         )
         assertTrue(
-            "收起沿须无条件 requestFocusFromTouch（焦点回编辑框：触摸模式下 FocusFinder 移焦静默失效，走查实测；T77 双框目标经 takeoverTarget 判定，锁定见 T77DualInputFormTest）",
+            "收起沿须无条件 requestFocusFromTouch（焦点回编辑框：触摸模式下 FocusFinder 移焦静默失效，走查实测；" +
+                "T77 双框目标经 takeoverTarget 判定，锁定见 T77DualInputFormTest）",
             edgeBody.contains("requestFocusFromTouch()"),
         )
         assertFalse(
@@ -50,7 +50,6 @@ class T54DefectFixTest {
 
     @Test
     fun `preIME 分路与 T59 宿主分流零改动保留`() {
-
         assertTrue(
             "键盘显示态须透传 IME（T54 R2 既有门控）",
             activity.contains("if (lastImeShown == true) return false"),
@@ -66,7 +65,6 @@ class T54DefectFixTest {
 
     @Test
     fun `输入法切换广播接线重建输入会话`() {
-
         assertTrue(
             "须注册 ACTION_INPUT_METHOD_CHANGED 广播（T62）",
             carrier.contains("IntentFilter(Intent.ACTION_INPUT_METHOD_CHANGED)"),
@@ -83,8 +81,7 @@ class T54DefectFixTest {
 
     @Test
     fun `T62 接线须在门控块内且随窗口注销`() {
-
-        val debugIdx = carrier.indexOf("TestTypingGate.contentVisible(BuildConfig.DEBUG)")
+        val debugIdx = carrier.indexOf("TestTypingGate.contentVisible()")
 
         val imeIdx = carrier.indexOf("Intent.ACTION_INPUT_METHOD_CHANGED)", debugIdx)
         assertTrue("门控块存在（TestTypingGate 承载，T79 · 决策 65 起 debug / release 均放行）", debugIdx >= 0)

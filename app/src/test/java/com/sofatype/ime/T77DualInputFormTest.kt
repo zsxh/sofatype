@@ -47,9 +47,10 @@ class T77DualInputFormTest {
         for (attr in listOf(
             "android:layout_height=\"@dimen/test_input_height\"",
             "android:background=\"@drawable/bg_test_input\"",
-            "android:contentDescription=\"@string/cd_test_input_2\"",
             "android:hint=\"@string/test_input_2_hint\"",
             "android:importantForAccessibility=\"yes\"",
+            "android:importantForAutofill=\"no\"",
+            "android:inputType=\"text\"",
             "android:paddingStart=\"@dimen/test_input_padding\"",
             "android:paddingEnd=\"@dimen/test_input_padding\"",
             "android:singleLine=\"true\"",
@@ -68,7 +69,7 @@ class T77DualInputFormTest {
 
     @Test
     fun `第二输入框标注字符串资源落位且非空`() {
-        for (name in listOf("test_input_2_hint", "cd_test_input_2")) {
+        for (name in listOf("test_input_2_hint")) {
             assertTrue(
                 "strings 资源缺 $name 或为空（无障碍标注走资源，不硬编码）",
                 Regex("<string name=\"$name\">[^<]+</string>").containsMatchIn(strings),
@@ -78,7 +79,6 @@ class T77DualInputFormTest {
 
     @Test
     fun `双框目标纯决策为持焦框优先无则回落首框`() {
-
         assertEquals("第二框", SettingsFocusTakeover.takeoverTarget("第二框", "首框"))
         assertEquals("首框", SettingsFocusTakeover.takeoverTarget("首框", "首框"))
 

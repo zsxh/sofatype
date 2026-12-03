@@ -1,7 +1,7 @@
 package com.sofatype.ime
 
-import android.inputmethodservice.InputMethodService
 import android.graphics.Typeface
+import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -16,9 +16,9 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
 import android.widget.FrameLayout
-import android.widget.ScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.sofatype.ime.debug.DebugLogStore
@@ -170,6 +170,7 @@ class SofatypeImeService : InputMethodService() {
         if (BuildConfig.DEBUG || DebugLogStore.isEnabled) Timber.tag(TRACE_TAG).d(message)
     }
 
+    @Suppress("InflateParams")
     override fun onCreateInputView(): View {
         keyViews.clear()
         overlayViews.clear()
@@ -231,7 +232,6 @@ class SofatypeImeService : InputMethodService() {
     }
 
     override fun onDestroy() {
-
         trace("onDestroy")
         deleteRepeatHandler.removeCallbacksAndMessages(null)
         RemoteInputServerManager.onPairingStateChanged = null
@@ -262,14 +262,12 @@ class SofatypeImeService : InputMethodService() {
                 if (url != null) {
                     PairingCard.show(this, container, url)
                 } else {
-
                     showGuideFace(container)
                 }
             }
             RemoteSideCardFace.CONNECTED -> {
                 val url = RemoteInputServerManager.pairingUrl()
                 if (url != null) {
-
                     PairingCard.show(
                         this,
                         container,
@@ -277,7 +275,6 @@ class SofatypeImeService : InputMethodService() {
                         clientCode = state.clientCode,
                     )
                 } else {
-
                     showGuideFace(container)
                 }
             }
@@ -343,7 +340,6 @@ class SofatypeImeService : InputMethodService() {
                 remoteStatusText?.contentDescription = null
                 val code = state.clientCode
                 if (code != null) {
-
                     remoteStatusFrom?.text = RemoteUiText.CONNECTED_FROM_LABEL
                     remoteStatusFrom?.visibility = View.VISIBLE
                     val pill = remoteStatusPill
@@ -352,7 +348,6 @@ class SofatypeImeService : InputMethodService() {
                         pill.visibility = View.VISIBLE
                     }
                 } else {
-
                     hideStatusFromAndPill()
                 }
             }
@@ -398,7 +393,6 @@ class SofatypeImeService : InputMethodService() {
         trace("remote enter requested")
         val result = RemoteInputServerManager.start(this)
         if (result is RemoteInputServer.StartResult.Failed) {
-
             trace("remote enter failed: ${result.reason}")
             Toast.makeText(this, R.string.remote_start_failed_hint, Toast.LENGTH_SHORT).show()
         }
@@ -467,7 +461,6 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private fun rebuildKeys(root: View, requestInitialFocus: Boolean) {
-
         navigator = when (keyboardMode) {
             KeyboardMode.LETTERS -> FocusNavigator(
                 KeyboardLayout.rows(languageMode),
@@ -501,7 +494,6 @@ class SofatypeImeService : InputMethodService() {
 
         trace("onStartInputView restarting=$restarting")
         if (RemoteInputServerManager.isRunning()) {
-
             when (remoteReentryFocusPolicy.resolveOnShow()) {
                 RemoteReentryFocusPolicy.ReentryFocus.NONE ->
 
@@ -551,27 +543,26 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean {
-
         trace("onKeyDown keyCode=$keyCode action=${ev.action} focus=${(keyboardView?.findFocus() as? View)?.tag}")
 
         if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) {
             cancelDeleteRepeat()
         }
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-
             if (RemoteInputServerManager.isRunning()) {
-                when (RemoteBackPolicy.resolve(
-                    serviceRunning = true,
-                    pairedSessionActive = RemoteInputServerManager.hasPairedSession(),
-                    inputViewShown = isInputViewShown(),
-                )) {
+                when (
+                    RemoteBackPolicy.resolve(
+                        serviceRunning = true,
+                        pairedSessionActive = RemoteInputServerManager.hasPairedSession(),
+                        inputViewShown = isInputViewShown(),
+                    )
+                ) {
                     RemoteBackPolicy.Action.EXIT_REMOTE -> {
                         trace("remote exit via BACK")
                         exitRemoteMode()
                         return true
                     }
                     RemoteBackPolicy.Action.HIDE_KEEP_ALIVE -> {
-
                         trace("remote keep-alive hide via BACK")
                         remoteReentryFocusPolicy.onKeepAliveHide()
 
@@ -580,7 +571,6 @@ class SofatypeImeService : InputMethodService() {
                         return true
                     }
                     RemoteBackPolicy.Action.KEYBOARD_DEFAULT -> Unit
-
                 }
             }
 
@@ -593,21 +583,18 @@ class SofatypeImeService : InputMethodService() {
         }
         val direction = DPAD_DIRECTIONS[keyCode]
         if (direction != null) {
-
             if (!isInputViewShown()) {
                 return super.onKeyDown(keyCode, ev)
             }
             if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) {
                 val currentId = (keyboardView?.findFocus() as? View)?.tag as? String
                 if (currentId != null) {
-
                     when {
                         currentId == GuideCard.BUTTON_TAG -> handleGuideButtonDirection(direction)
                         currentId.isCandidateId() -> handleCandidateRowDirection(currentId, direction)
                         else -> handleKeyboardDirection(currentId, direction)
                     }
                 } else if (RemoteInputServerManager.isRunning()) {
-
                     restoreRemoteExitFocusability()
                     trace("focus null $direction -> remote_exit（保活重显无焦点态导航）")
                     remoteExitButton?.requestFocus(View.FOCUS_DOWN)
@@ -616,15 +603,12 @@ class SofatypeImeService : InputMethodService() {
             return true
         }
         if (keyCode.isConfirmKey()) {
-
             if (!isInputViewShown() && !confirmWakeSessionActive()) {
                 trace("onKeyDown keyCode=$keyCode 确认键隐藏态无输入会话 -> 透传宿主")
                 return super.onKeyDown(keyCode, ev)
             }
             if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) {
-
                 if (!isInputViewShown()) {
-
                     restoreRemoteExitFocusability()
                     remoteReentryFocusPolicy.onExplicitWake()
                     trace("onKeyDown keyCode=$keyCode swallowed（输入窗隐藏态）-> requestShowSelf")
@@ -685,7 +669,6 @@ class SofatypeImeService : InputMethodService() {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (event != null && keyCode.isConfirmKey()) {
-
             if (!isInputViewShown() && !confirmWakeSessionActive()) {
                 trace("onKeyUp keyCode=$keyCode 确认键隐藏态无输入会话 -> 透传宿主（UP 对称）")
                 return super.onKeyUp(keyCode, event)
@@ -697,11 +680,9 @@ class SofatypeImeService : InputMethodService() {
             return true
         }
         if (event != null && KeyboardLayout.letterIdForKeyCode(keyCode) != null && isInputViewShown()) {
-
             return true
         }
         if (event != null && KeyboardLayout.digitIdForKeyCode(keyCode) != null && isInputViewShown()) {
-
             return true
         }
         return super.onKeyUp(keyCode, event)
@@ -782,7 +763,6 @@ class SofatypeImeService : InputMethodService() {
                 focusCandidateChip(move.index)
             }
             is CandidatePagerMove.Flip -> {
-
                 val landing = if (direction == FocusDirection.LEFT) "页尾" else "页首"
                 trace("focus $currentId $direction -> page ${move.page}（翻页，落$landing cand_${move.index}）")
                 flipCandidatePage(move.page, move.index)
@@ -837,7 +817,6 @@ class SofatypeImeService : InputMethodService() {
                     Cell.Spacer -> container.addView(
                         View(this),
                         LinearLayout.LayoutParams(spacerWidth, ViewGroup.LayoutParams.MATCH_PARENT).apply {
-
                             marginEnd = spacing
                         },
                     )
@@ -982,7 +961,6 @@ class SofatypeImeService : InputMethodService() {
             KeyTextSize.NORMAL -> R.dimen.ime_key_text
         }
         return TextView(this).apply {
-
             text = KeyboardLayout.displayLabel(
                 key,
                 languageMode == LanguageMode.CHINESE,
@@ -1111,19 +1089,22 @@ class SofatypeImeService : InputMethodService() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             background = getDrawable(backgroundOf(key.variant))
 
-            setPadding((keyWidth - iconSize) / 2, (keyHeight - iconSize) / 2, (keyWidth - iconSize) / 2, (keyHeight - iconSize) / 2)
+            setPadding(
+                (keyWidth - iconSize) / 2,
+                (keyHeight - iconSize) / 2,
+                (keyWidth - iconSize) / 2,
+                (keyHeight - iconSize) / 2
+            )
         }
     }
 
     private fun execute(key: Key) {
         when (val action = key.action) {
-
             KeyAction.HideSelf -> {
                 finishComposition()
                 hideSelfAfterKeyDispatch()
             }
             KeyAction.Done -> {
-
                 finishComposition()
                 hideSelfAfterKeyDispatch()
             }
@@ -1138,7 +1119,6 @@ class SofatypeImeService : InputMethodService() {
                     updateComposingText()
                     refreshCandidatesBar()
                 } else {
-
                     if (languageMode == LanguageMode.CHINESE && composer.composition.isNotEmpty()) {
                         finishComposition()
                         refreshCandidatesBar()
@@ -1186,8 +1166,11 @@ class SofatypeImeService : InputMethodService() {
             KeyAction.BackToLetters -> switchKeyboardMode(KeyboardMode.LETTERS)
             KeyAction.ToggleWidth -> {
                 symbolsWidth =
-                    if (symbolsWidth == SymbolsWidth.FULL_WIDTH) SymbolsWidth.HALF_WIDTH
-                    else SymbolsWidth.FULL_WIDTH
+                    if (symbolsWidth == SymbolsWidth.FULL_WIDTH) {
+                        SymbolsWidth.HALF_WIDTH
+                    } else {
+                        SymbolsWidth.FULL_WIDTH
+                    }
                 trace("symbolsWidth -> $symbolsWidth")
 
                 rebuildKeys(requireNotNull(keyboardView), requestInitialFocus = false)
@@ -1262,7 +1245,6 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private fun selectCandidate(word: String) {
-
         val focusTag = (keyboardView?.findFocus() as? View)?.tag as? String
         composer.reset()
         commitText(word)
@@ -1336,7 +1318,6 @@ class SofatypeImeService : InputMethodService() {
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     ).apply {
-
                         if (index != page.last) marginEnd = gap
                     },
                 )
@@ -1352,8 +1333,10 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private fun candidateArrowReservedPx(): Int =
-        2 * (resources.getDimensionPixelSize(R.dimen.ime_cand_arrow_width) +
-            resources.getDimensionPixelSize(R.dimen.ime_cand_arrow_gap))
+        2 * (
+            resources.getDimensionPixelSize(R.dimen.ime_cand_arrow_width) +
+                resources.getDimensionPixelSize(R.dimen.ime_cand_arrow_gap)
+            )
 
     private fun createCandArrowView(): TextView = TextView(this).apply {
         gravity = Gravity.CENTER
@@ -1476,7 +1459,13 @@ class SofatypeImeService : InputMethodService() {
         val selectedLength = selected?.length ?: 0
         val beforeLength = if (selectedLength > 0) 0 else ic.getTextBeforeCursor(CURSOR_PROBE_CHARS, 0)?.length ?: 0
         val afterLength = if (selectedLength > 0) 0 else ic.getTextAfterCursor(CURSOR_PROBE_CHARS, 0)?.length ?: 0
-        when (BackspacePolicy.resolve(selectionLength = selectedLength, beforeLength = beforeLength, afterLength = afterLength)) {
+        when (
+            BackspacePolicy.resolve(
+                selectionLength = selectedLength,
+                beforeLength = beforeLength,
+                afterLength = afterLength
+            )
+        ) {
             BackspacePolicy.Target.SELECTION -> ic.commitText("", 1)
             BackspacePolicy.Target.BEFORE -> ic.deleteSurroundingText(1, 0)
             BackspacePolicy.Target.AFTER -> ic.deleteSurroundingText(0, 1)
@@ -1537,7 +1526,6 @@ class SofatypeImeService : InputMethodService() {
                 val target = (extracted.selectionEnd + delta).coerceIn(0, length)
                 ic.setSelection(target, target)
             } else {
-
                 val beforeLength = ic.getTextBeforeCursor(CURSOR_PROBE_CHARS, 0)?.length ?: return
                 val target = (beforeLength + delta).coerceIn(0, beforeLength)
                 ic.setSelection(target, target)
@@ -1600,7 +1588,8 @@ class SofatypeImeService : InputMethodService() {
         }
         view.contentDescription = when (keyId) {
             "lang" -> KeyboardLayout.langContentDescription(languageMode == LanguageMode.CHINESE)
-            SymbolsLayout.TOGGLE_WIDTH_ID -> SymbolsLayout.widthContentDescription(symbolsWidth == SymbolsWidth.HALF_WIDTH)
+            SymbolsLayout.TOGGLE_WIDTH_ID ->
+                SymbolsLayout.widthContentDescription(symbolsWidth == SymbolsWidth.HALF_WIDTH)
             else -> view.contentDescription
         }
     }
@@ -1633,8 +1622,11 @@ class SofatypeImeService : InputMethodService() {
         windowShown = true
         if (!firstShow) return
         val rehide = showGuard.shouldRehideOnShown(now)
-        if (rehide) trace("onWindowShown within hide guard -> re-hide（收起后迟到显示兜底）")
-        else trace("onWindowShown（arm wake guard）")
+        if (rehide) {
+            trace("onWindowShown within hide guard -> re-hide（收起后迟到显示兜底）")
+        } else {
+            trace("onWindowShown（arm wake guard）")
+        }
         showGuard.onWindowShown(now)
         if (rehide) requestHideSelf(0)
     }

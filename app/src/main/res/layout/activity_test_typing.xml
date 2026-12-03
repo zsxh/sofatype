@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <com.sofatype.ime.SettingsRootView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/test_typing_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="@color/bg"
+    tools:ignore="Overdraw">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -50,9 +52,10 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/test_input_height"
             android:background="@drawable/bg_test_input"
-            android:contentDescription="@string/cd_test_input"
             android:hint="@string/test_input_hint"
             android:importantForAccessibility="yes"
+            android:importantForAutofill="no"
+            android:inputType="text"
             android:paddingStart="@dimen/test_input_padding"
             android:paddingEnd="@dimen/test_input_padding"
             android:singleLine="true"
@@ -67,9 +70,10 @@
             android:layout_height="@dimen/test_input_height"
             android:layout_marginTop="@dimen/test_page_input2_margin_top"
             android:background="@drawable/bg_test_input"
-            android:contentDescription="@string/cd_test_input_2"
             android:hint="@string/test_input_2_hint"
             android:importantForAccessibility="yes"
+            android:importantForAutofill="no"
+            android:inputType="text"
             android:paddingStart="@dimen/test_input_padding"
             android:paddingEnd="@dimen/test_input_padding"
             android:singleLine="true"
@@ -95,7 +99,8 @@
                 android:text="@string/btn_fill_sample"
                 android:textColor="@color/text_body"
                 android:textSize="@dimen/btn_text"
-                android:textStyle="normal" />
+                android:textStyle="normal"
+                tools:ignore="ButtonStyle" />
 
             <Button
                 android:id="@+id/btn_select_all"
@@ -109,7 +114,8 @@
                 android:text="@string/btn_select_all"
                 android:textColor="@color/text_body"
                 android:textSize="@dimen/btn_text"
-                android:textStyle="normal" />
+                android:textStyle="normal"
+                tools:ignore="ButtonStyle" />
         </LinearLayout>
     </LinearLayout>
 

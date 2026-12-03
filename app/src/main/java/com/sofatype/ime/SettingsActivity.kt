@@ -29,19 +29,19 @@ import com.sofatype.ime.update.InstallChannel
 import com.sofatype.ime.update.InstallChannels
 import com.sofatype.ime.update.InstallReceipt
 import com.sofatype.ime.update.InstallReceiptDecision
+import com.sofatype.ime.update.UiInstallDecision
+import com.sofatype.ime.update.UiInstallMarker
+import com.sofatype.ime.update.UiInstallReceipt
 import com.sofatype.ime.update.UpdateCheck
 import com.sofatype.ime.update.UpdateCheckResult
 import com.sofatype.ime.update.UpdateEndpoint
 import com.sofatype.ime.update.UpdateFailureReason
 import com.sofatype.ime.update.UpdateHttp
-import com.sofatype.ime.update.UiInstallDecision
-import com.sofatype.ime.update.UiInstallMarker
-import com.sofatype.ime.update.UiInstallReceipt
 import com.sofatype.ime.update.UpdateRelease
+import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
-import timber.log.Timber
 
 class SettingsActivity : Activity() {
 
@@ -70,7 +70,6 @@ class SettingsActivity : Activity() {
 
             when (InstallReceipt.decisionFor(status)) {
                 InstallReceiptDecision.PENDING_USER_ACTION -> {
-
                     val confirm = if (Build.VERSION.SDK_INT >= 33) {
                         intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                     } else {
@@ -86,7 +85,6 @@ class SettingsActivity : Activity() {
                 }
                 InstallReceiptDecision.SUCCESS -> Timber.tag(UPDATE_LOG_TAG).i("安装成功回执")
                 InstallReceiptDecision.FAILURE -> {
-
                     Timber.tag(UPDATE_LOG_TAG).i("安装回执失败 status=$status message=$message")
                     showFailed(
                         R.string.failed_prefix_install,
@@ -295,12 +293,10 @@ class SettingsActivity : Activity() {
         if (event.action != KeyEvent.ACTION_DOWN) return route != SettingsKeyRouter.Route.PASS
         return when (route) {
             SettingsKeyRouter.Route.BACK -> {
-
                 handleBackForExit("pre-IME")
                 true
             }
             SettingsKeyRouter.Route.CONFIRM -> {
-
                 val focused = window.decorView.findFocus()
                 if (SettingsKeyRouter.confirmActivatesIme(focused) && focused is EditText) {
                     val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
@@ -374,7 +370,6 @@ class SettingsActivity : Activity() {
     }
 
     private fun onCheckResult(result: UpdateCheckResult) {
-
         Timber.tag(UPDATE_LOG_TAG).i("手动检查结果 ${checkResultLabel(result)}")
         when (result) {
             is UpdateCheckResult.UpToDate -> {
@@ -423,7 +418,6 @@ class SettingsActivity : Activity() {
 
                 postIfCurrent(generation) { submitInstall(release, file) }
             } catch (e: UpdateHttp.CancelledException) {
-
             } catch (e: UpdateHttp.HttpException) {
                 postIfCurrent(generation) {
                     showFailed(R.string.failed_prefix_download, wrap(e))
@@ -434,12 +428,12 @@ class SettingsActivity : Activity() {
 
     private fun submitInstall(release: UpdateRelease, file: File) {
         when (InstallChannels.channelFor(Build.VERSION.SDK_INT)) {
-            InstallChannel.SESSION -> submitSessionInstall(release, file)
+            InstallChannel.SESSION -> submitSessionInstall(file)
             InstallChannel.UI_INTENT -> launchUiChannelInstall(release, file)
         }
     }
 
-    private fun submitSessionInstall(release: UpdateRelease, file: File) {
+    private fun submitSessionInstall(file: File) {
         val generation = ++ioGeneration
         applyState(UiState.PREPARING_INSTALL)
         ioExecutor.execute {
@@ -486,6 +480,7 @@ class SettingsActivity : Activity() {
         }
     }
 
+    @Suppress("SetWorldReadable")
     private fun launchUiChannelInstall(release: UpdateRelease, file: File) {
         val generation = ++ioGeneration
         val beforeCode = readVersionCode()
@@ -499,7 +494,6 @@ class SettingsActivity : Activity() {
                     "UI 渠道转交系统安装器 tag=${release.tag} bytes=${file.length()} beforeCode=$beforeCode",
                 )
                 postIfCurrent(generation) {
-
                     writeUiInstallMarker(beforeCode)
                     try {
                         startActivity(uiChannelInstallIntent(file))
@@ -627,7 +621,7 @@ class SettingsActivity : Activity() {
         latestRelease = null
         applyState(UiState.FAILED)
         statusDot.setBackgroundResource(R.drawable.bg_status_dot_error)
-        statusText.text = getString(prefixRes) + reasonText(result)
+        statusText.text = getString(R.string.update_status_failed_fmt, getString(prefixRes), reasonText(result))
     }
 
     private fun reasonText(result: UpdateCheckResult.Failed): String =

@@ -36,10 +36,10 @@ class T63TestTypingPageTest {
 
     @Test
     fun `门控纯决策为debug与release均显示三件套`() {
-        assertTrue("debug 构建须显示测试三件套", TestTypingGate.contentVisible(true))
+        assertTrue("debug 构建须显示测试三件套", TestTypingGate.contentVisible())
         assertTrue(
             "release 构建须显示测试三件套（T79 · 决策 65：原仅 debug 门控放开）",
-            TestTypingGate.contentVisible(false),
+            TestTypingGate.contentVisible(),
         )
     }
 
@@ -82,9 +82,9 @@ class T63TestTypingPageTest {
         val input = viewBlock(testTypingLayout, "test_input")
         assertTrue(
             "测试输入框须有无障碍标注与占位文案（FR-D1 本批次细项 5 / 画板 9）",
-            input.contains("android:contentDescription=\"@string/cd_test_input\"") &&
-                input.contains("android:hint=\"@string/test_input_hint\"") &&
-                input.contains("android:importantForAccessibility=\"yes\""),
+            input.contains("android:hint=\"@string/test_input_hint\"") &&
+                input.contains("android:importantForAccessibility=\"yes\"") &&
+                input.contains("android:importantForAutofill=\"no\""),
         )
         for (id in listOf("btn_fill_sample", "btn_select_all")) {
             val block = viewBlock(testTypingLayout, id)
@@ -141,7 +141,7 @@ class T63TestTypingPageTest {
         val activity = mainSource("TestTypingActivity.kt")
         assertTrue(
             "门控须走 TestTypingGate 纯决策（单点维护，T79 · 决策 65 口径）",
-            activity.contains("TestTypingGate.contentVisible(BuildConfig.DEBUG)"),
+            activity.contains("TestTypingGate.contentVisible()"),
         )
         assertTrue(
             "「填入示例文本」接线须存在（原设置页调试区行为原样迁入）",
@@ -179,7 +179,6 @@ class T63TestTypingPageTest {
 
     @Test
     fun `preIME动作仅在DOWN执行防双触发`() {
-
         for (name in listOf("SettingsActivity.kt", "TestTypingActivity.kt")) {
             val text = mainSource(name)
             assertTrue(

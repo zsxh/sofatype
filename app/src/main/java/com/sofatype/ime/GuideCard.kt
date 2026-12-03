@@ -99,7 +99,7 @@ object GuideCard {
             }
             row.addView(
                 TextView(context).apply {
-                    text = (index + 1).toString()
+                    text = context.getString(R.string.guide_step_number, index + 1)
                     gravity = Gravity.CENTER
                     setTextColor(context.getColor(R.color.accent_text))
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_step_num_text))

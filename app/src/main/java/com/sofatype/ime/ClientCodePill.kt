@@ -33,7 +33,7 @@ object ClientCodePill {
         )
 
         val label = TextView(context).apply {
-            text = code.type.label + ClientCode.DEVICE_SUFFIX
+            text = context.getString(R.string.client_code_label_fmt, code.type.label, ClientCode.DEVICE_SUFFIX)
             setTextColor(context.getColor(R.color.text_primary))
             setTextSize(TypedValue.COMPLEX_UNIT_PX, context.resources.getDimension(R.dimen.client_code_label_text))
 

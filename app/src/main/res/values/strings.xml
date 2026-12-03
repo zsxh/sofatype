@@ -24,6 +24,7 @@
     <string name="toast_newer">发现新版 %1$s</string>
     <string name="failed_prefix_download">下载失败：</string>
     <string name="failed_prefix_install">安装失败：</string>
+    <string name="update_status_failed_fmt">%1$s%2$s</string>
     <string name="reason_endpoint_empty">更新源未配置</string>
     <string name="reason_network">网络连接失败</string>
     <string name="reason_http">服务返回 HTTP %1$d</string>
@@ -42,7 +43,6 @@
     <string name="update_proxy_on">开</string>
     <string name="update_proxy_off">关</string>
     <string name="update_proxy_direct">直连</string>
-    <string name="update_proxy_title">gh-proxy.com 加速</string>
     <string name="cd_update_proxy">检查更新与下载是否经 gh-proxy.com 代理，默认开启</string>
 
     <string name="back_exit_hint">再按一次返回退出sofatype设置页</string>
@@ -54,10 +54,8 @@
     <string name="test_hint">调试走查页 · 由设置页「测试打字」进入</string>
 
     <string name="test_input_hint">测试输入框：用于键盘与上屏验收</string>
-    <string name="cd_test_input">测试输入框，用于键盘与上屏验收</string>
 
     <string name="test_input_2_hint">测试输入框 2：用于键盘与上屏验收</string>
-    <string name="cd_test_input_2">测试输入框 2，用于键盘与上屏验收</string>
     <string name="btn_fill_sample">填入示例文本</string>
     <string name="cd_btn_fill_sample">填入示例文本</string>
     <string name="btn_select_all">全选</string>
@@ -96,7 +94,6 @@
     <string name="log_empty_hint">日志为空</string>
     <string name="log_empty_stats">共 0 行 · 0 MB</string>
     <string name="log_load_failed_hint">日志读取失败</string>
-    <string name="log_view_tail_note">（仅显示最新部分，完整内容经 adb 取证）</string>
     <string name="log_settings_hint">OK 切换开关 · 左右键调档 · BACK 返回设置</string>
     <string name="log_viewer_hint">上下键滚动 · 焦点在按钮时 OK 刷新 / 清空 · 清空需确认 · BACK 返回日志设置</string>
 
@@ -107,4 +104,7 @@
     <string name="cd_btn_recover_ime">打开系统输入法选择器，选回 sofatype 输入法</string>
 
     <string name="ime_service_label">sofatype 输入法</string>
+
+    <string name="client_code_label_fmt">%1$s%2$s</string>
+    <string name="guide_step_number">%1$d</string>
 </resources>
