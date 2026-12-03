@@ -59,7 +59,6 @@ class FocusNavigator(
     fun positionsOf(keyId: String): List<Pair<Int, Int>> = positions[keyId].orEmpty()
 
     fun next(currentKeyId: String, direction: FocusDirection): String? {
-
         val (row, col) = positionsOf(currentKeyId).minByOrNull { it.first }
             ?: return null
         val dRow = if (direction == FocusDirection.UP) -1 else if (direction == FocusDirection.DOWN) 1 else 0
@@ -68,7 +67,6 @@ class FocusNavigator(
         var c = col + dCol
         while (r in 1..GRID_ROWS && c in 1..GRID_COLS) {
             when (val target = keyAt(r, c)) {
-
                 null -> {
                     r += dRow
                     c += dCol

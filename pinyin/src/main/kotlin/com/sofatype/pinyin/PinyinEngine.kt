@@ -69,7 +69,6 @@ class PinyinEngine private constructor(
         for (head in heads) {
             val bucket = buckets[head] ?: continue
             for (i in bucket) {
-
                 if (!quanpins[i].startsWith(input)) continue
                 accumulateMatch(matches, data.entries[i], i)
             }
@@ -148,7 +147,9 @@ class PinyinEngine private constructor(
     private fun sortMatches(matches: HashMap<Int, Pair<Double, Int>>): List<Pair<Int, Double>> {
         if (matches.isEmpty()) return emptyList()
         return matches.entries
-            .sortedWith(compareByDescending<Map.Entry<Int, Pair<Double, Int>>> { it.value.first }.thenBy { it.value.second })
+            .sortedWith(
+                compareByDescending<Map.Entry<Int, Pair<Double, Int>>> { it.value.first }.thenBy { it.value.second }
+            )
             .map { it.key to it.value.first }
     }
 

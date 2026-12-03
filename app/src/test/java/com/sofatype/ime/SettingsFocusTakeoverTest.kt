@@ -14,14 +14,12 @@ class SettingsFocusTakeoverTest {
 
     @Test
     fun `键盘未显示时可见帧为全屏判定为不可见`() {
-
         assertFalse(SettingsFocusTakeover.isImeShown(SCREEN_H, SCREEN_H))
         assertFalse(SettingsFocusTakeover.isImeShown(SCREEN_H - 1, SCREEN_H))
     }
 
     @Test
     fun `键盘占位时可见帧显著低于全屏判定为可见`() {
-
         assertTrue(SettingsFocusTakeover.isImeShown(580, SCREEN_H))
     }
 
@@ -34,7 +32,6 @@ class SettingsFocusTakeoverTest {
 
     @Test
     fun `接管条件为键盘不可见且编辑框不持焦点`() {
-
         assertTrue(SettingsFocusTakeover.shouldTakeFocus(imeShown = false, editorHasFocus = false))
 
         assertFalse(SettingsFocusTakeover.shouldTakeFocus(imeShown = true, editorHasFocus = true))
@@ -48,7 +45,6 @@ class SettingsFocusTakeoverTest {
 
     @Test
     fun `测试打字页接线全局布局监听与纯决策`() {
-
         val text = mainSource("TestTypingActivity.kt")
         assertTrue(
             "焦点接管须走全局布局监听（T54 R2）",

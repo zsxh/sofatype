@@ -80,7 +80,6 @@ class MinimalJsonTest {
                 parse(text)
                 throw AssertionError("应解析失败：$text")
             } catch (_: MinimalJson.JsonParseException) {
-
             }
         }
     }
@@ -154,7 +153,6 @@ class MinimalJsonTest {
                 parse(text)
                 throw AssertionError("应按非法数字拒绝：$text")
             } catch (_: MinimalJson.JsonParseException) {
-
             }
         }
     }
@@ -180,7 +178,6 @@ class MinimalJsonTest {
                 MinimalJson.parseTopLevelObjectTyped(text)
                 throw AssertionError("应解析失败：$text")
             } catch (_: MinimalJson.JsonParseException) {
-
             }
         }
     }

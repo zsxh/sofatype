@@ -25,7 +25,6 @@ class FocusNavigatorTest {
 
     @Test
     fun doneKeySpansRowThreeAndFourOfIconColumn() {
-
         val iconCol = navigator.positionsOf("hide").single().second
         assertEquals(12, iconCol)
         assertEquals(listOf(3 to iconCol, 4 to iconCol), navigator.positionsOf("done").sortedBy { it.first })
@@ -33,7 +32,6 @@ class FocusNavigatorTest {
 
     @Test
     fun initialFocusIsLetterAKey() {
-
         assertEquals("a", navigator.initialKey())
         assertEquals(1 to 4, navigator.positionsOf("a").single())
 
@@ -42,7 +40,6 @@ class FocusNavigatorTest {
 
     @Test
     fun horizontalMovesStayInSameRow() {
-
         for (keyId in allKeyIds) {
             val from = navigator.positionsOf(keyId).minByOrNull { it.first }!!
             for (dir in listOf(FocusDirection.LEFT, FocusDirection.RIGHT)) {
@@ -51,8 +48,11 @@ class FocusNavigatorTest {
                 val target = navigator.positionsOf(next)
                     .firstOrNull { it.first == from.first && (it.second - from.second) * delta > 0 }
                 assertTrue("键 $keyId $dir 目标 $next 应落在同行方向侧", target != null)
-                val between = if (delta > 0) (from.second + 1) until target!!.second
-                    else (target!!.second + 1) until from.second
+                val between = if (delta > 0) {
+                    (from.second + 1) until target!!.second
+                } else {
+                    (target!!.second + 1) until from.second
+                }
                 assertTrue(
                     "键 $keyId $dir 与目标 $next 之间不得夹实键（不跳变）",
                     between.all { navigator.keyAt(from.first, it) == null },
@@ -63,7 +63,6 @@ class FocusNavigatorTest {
 
     @Test
     fun verticalMovesStayInSameColumn() {
-
         for (keyId in allKeyIds) {
             val from = navigator.positionsOf(keyId).minByOrNull { it.first }!!
             for (dir in listOf(FocusDirection.UP, FocusDirection.DOWN)) {
@@ -72,8 +71,11 @@ class FocusNavigatorTest {
                 val target = navigator.positionsOf(next)
                     .firstOrNull { it.second == from.second && (it.first - from.first) * delta > 0 }
                 assertTrue("键 $keyId $dir 目标 $next 应落在同列方向侧", target != null)
-                val between = if (delta > 0) (from.first + 1) until target!!.first
-                    else (target!!.first + 1) until from.first
+                val between = if (delta > 0) {
+                    (from.first + 1) until target!!.first
+                } else {
+                    (target!!.first + 1) until from.first
+                }
                 assertTrue(
                     "键 $keyId $dir 与目标 $next 之间不得夹实键（不跳变）",
                     between.all { navigator.keyAt(it, from.second) == null },
@@ -84,7 +86,6 @@ class FocusNavigatorTest {
 
     @Test
     fun horizontalMoveSkipsEmptyCellsToNearestKey() {
-
         fun key(id: String) = Cell.KeyCell(Key(id, KeyAction.Text("x"), contentDescription = id))
         val rows = listOf(
             KeyRow(listOf(key("a1"), key("b1"), key("c1"), key("d1"))),
@@ -101,7 +102,6 @@ class FocusNavigatorTest {
 
     @Test
     fun edgeMovesKeepFocusInsteadOfJumping() {
-
         assertNull("行 1 首键 LEFT", navigator.next("digit_1", FocusDirection.LEFT))
         assertNull("行 1 首键 UP", navigator.next("digit_1", FocusDirection.UP))
         assertNull("行 1 尾键（下屏）RIGHT", navigator.next("hide", FocusDirection.RIGHT))
@@ -132,7 +132,10 @@ class FocusNavigatorTest {
             "digit_7" to mapOf(FocusDirection.DOWN to "dot_com", FocusDirection.UP to "digit_4"),
             "dot_com" to mapOf(FocusDirection.UP to "digit_7"),
             "digit_3" to mapOf(FocusDirection.RIGHT to "a", FocusDirection.LEFT to "digit_2"),
-            "a" to mapOf(FocusDirection.RIGHT to "b", FocusDirection.LEFT to "digit_3", FocusDirection.DOWN to "h", FocusDirection.UP to null),
+            "a" to mapOf(
+                FocusDirection.RIGHT to "b", FocusDirection.LEFT to "digit_3",
+                FocusDirection.DOWN to "h", FocusDirection.UP to null,
+            ),
             "g" to mapOf(FocusDirection.RIGHT to "shift", FocusDirection.DOWN to "n"),
             "shift" to mapOf(FocusDirection.RIGHT to "hide", FocusDirection.DOWN to "lang"),
             "hide" to mapOf(FocusDirection.DOWN to "backspace"),

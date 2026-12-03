@@ -29,7 +29,6 @@ class SettingsKeyRouterTest {
 
     @Test
     fun `确认键集合与 IME 侧口径一致`() {
-
         assertEquals(
             SettingsKeyRouter.Route.CONFIRM,
             SettingsKeyRouter.route(KeyEvent.KEYCODE_DPAD_CENTER),
@@ -48,7 +47,6 @@ class SettingsKeyRouterTest {
 
     @Test
     fun `其余键码透传不接管`() {
-
         assertEquals(SettingsKeyRouter.Route.PASS, SettingsKeyRouter.route(KeyEvent.KEYCODE_MENU))
         assertEquals(SettingsKeyRouter.Route.PASS, SettingsKeyRouter.route(KeyEvent.KEYCODE_VOLUME_UP))
         assertEquals(SettingsKeyRouter.Route.PASS, SettingsKeyRouter.route(KeyEvent.KEYCODE_A))

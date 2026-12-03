@@ -14,7 +14,6 @@ class T82ImeTakeoverCheckTest {
 
     @Test
     fun `被切到其他输入法为夺回态出提示`() {
-
         assertTrue(
             ImeTakeoverCheck.needsPrompt(
                 "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME",

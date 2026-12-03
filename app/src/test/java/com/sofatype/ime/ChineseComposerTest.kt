@@ -17,7 +17,12 @@ class ChineseComposerTest {
         }
     }
 
-    private fun composer(table: Map<String, List<String>> = mapOf("ke" to listOf("客", "课"), "keting" to listOf("客厅", "客"))): Pair<ChineseComposer, FakeQuery> {
+    private fun composer(
+        table: Map<String, List<String>> = mapOf(
+            "ke" to listOf("客", "课"),
+            "keting" to listOf("客厅", "客")
+        )
+    ): Pair<ChineseComposer, FakeQuery> {
         val fake = FakeQuery(table)
         return ChineseComposer(fake::query) to fake
     }
@@ -137,7 +142,6 @@ class ChineseComposerTest {
 
     @Test
     fun `选词上屏与原样上屏均不落切分符`() {
-
         val (c, _) = composer(mapOf("xian" to listOf("西安", "先")))
         c.appendLetter('x')
         c.appendLetter('i')
@@ -164,7 +168,6 @@ class ChineseComposerTest {
 
     @Test
     fun `选词复位后重按同字母产生单字母组合`() {
-
         val (c, fake) = composer(mapOf("e" to listOf("额", "饿", "恶")))
         c.appendLetter('e')
         assertEquals(listOf("e"), fake.calls)
@@ -176,7 +179,6 @@ class ChineseComposerTest {
 
     @Test
     fun `删空组合后字母重新入组回到组合态`() {
-
         val (c, fake) = composer(
             mapOf(
                 "ke" to listOf("客", "课"),
@@ -203,7 +205,6 @@ class ChineseComposerTest {
 
     @Test
     fun `删空后无候选字母仍入组不阻塞后续组合`() {
-
         val (c, fake) = composer(mapOf("f" to emptyList(), "fa" to listOf("发")))
         c.appendLetter('f')
         assertEquals("f", c.composition)

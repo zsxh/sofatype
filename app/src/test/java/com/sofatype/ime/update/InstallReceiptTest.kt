@@ -22,7 +22,6 @@ class InstallReceiptTest {
 
     @Test
     fun vendorVariantAndNegativeStatusesFallBackToFailure() {
-
         assertEquals(InstallReceiptDecision.FAILURE, InstallReceipt.decisionFor(7))
 
         assertEquals(InstallReceiptDecision.FAILURE, InstallReceipt.decisionFor(3))
@@ -32,7 +31,6 @@ class InstallReceiptTest {
 
     @Test
     fun statusConstantsMatchPackageInstallerApiValues() {
-
         assertEquals(0, InstallReceipt.STATUS_SUCCESS)
         assertEquals(1, InstallReceipt.STATUS_FAILURE)
         assertEquals(2, InstallReceipt.STATUS_PENDING_USER_ACTION)

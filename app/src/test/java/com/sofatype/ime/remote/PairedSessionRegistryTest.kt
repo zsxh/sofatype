@@ -1,6 +1,5 @@
 package com.sofatype.ime.remote
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -14,7 +13,6 @@ class PairedSessionRegistryTest {
 
     @Test
     fun attachReturnsPreviousConnectionForReplacement() {
-
         val registry = PairedSessionRegistry()
         val old = connection()
         val new = connection()
@@ -26,7 +24,6 @@ class PairedSessionRegistryTest {
 
     @Test
     fun reattachingSameIdentityIsNotTreatedAsReplacement() {
-
         val registry = PairedSessionRegistry()
         val session = "session-a"
         registry.attach(session, connection())
@@ -35,7 +32,6 @@ class PairedSessionRegistryTest {
 
     @Test
     fun detachOnlyClearsCurrentRegistration() {
-
         val registry = PairedSessionRegistry()
         val oldSession = "session-a"
         val newSession = "session-b"
@@ -56,7 +52,6 @@ class PairedSessionRegistryTest {
 
     @Test
     fun clearReportsWhetherSessionExisted() {
-
         val registry = PairedSessionRegistry()
         assertFalse(registry.clear())
         registry.attach("session-a", connection())
@@ -66,7 +61,6 @@ class PairedSessionRegistryTest {
 
     @Test
     fun currentConnectionReturnsLatestRegistrationHandle() {
-
         val registry = PairedSessionRegistry()
         assertNull("无登记时返回 null", registry.currentConnection())
         val handle = connection()

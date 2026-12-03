@@ -9,7 +9,6 @@ import java.io.ByteArrayOutputStream
 class DictFormatTest {
 
     private fun sampleData(): DictData {
-
         val entries = listOf(
             DictData.Entry(intArrayOf(0, 1), 0, 141.29744947),
             DictData.Entry(intArrayOf(0), 1, 523.526794166),

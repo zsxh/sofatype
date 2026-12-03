@@ -43,7 +43,6 @@ class CandidatesBarOccupancyTest {
 
     @Test
     fun `键区上边距恒定不随候选栏显隐切换`() {
-
         assertFalse(
             "键区上边距不得运行期切换（决策 42：setKeyAreaTopMargin 死分支已删，重引即破坏键区顶恒定）",
             serviceSource.contains("setKeyAreaTopMargin"),
@@ -76,7 +75,6 @@ class CandidatesBarOccupancyTest {
 
     @Test
     fun `远程模式候选栏与键区仍由renderRemoteUi驱动隐藏`() {
-
         val modeCheck = serviceSource.indexOf("state.mode == RemoteMode.REMOTE")
         val areaGone = serviceSource.indexOf("keyArea?.visibility = View.GONE")
         val barGone = serviceSource.indexOf("candidatesBar?.visibility = View.GONE")

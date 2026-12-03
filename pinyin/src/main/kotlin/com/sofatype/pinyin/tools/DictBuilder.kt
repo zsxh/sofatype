@@ -28,13 +28,25 @@ object DictBuilder {
             if (line.isEmpty()) continue
             lineCount++
             val t = line.split(' ').filter { it.isNotEmpty() }
-            if (t.size < 4) { skipped++; continue }
+            if (t.size < 4) {
+                skipped++
+                continue
+            }
             val word = t[0]
             val freq = t[1].toDoubleOrNull()
-            if (freq == null) { skipped++; continue }
+            if (freq == null) {
+                skipped++
+                continue
+            }
             val sylTexts = t.subList(3, t.size)
-            if (sylTexts.size != word.length) { skipped++; continue }
-            if (sylTexts.any { s -> s.isEmpty() || s.any { c -> c !in 'a'..'z' } }) { skipped++; continue }
+            if (sylTexts.size != word.length) {
+                skipped++
+                continue
+            }
+            if (sylTexts.any { s -> s.isEmpty() || s.any { c -> c !in 'a'..'z' } }) {
+                skipped++
+                continue
+            }
 
             val wordId = wordIndex.getOrPut(word) {
                 words.add(word)

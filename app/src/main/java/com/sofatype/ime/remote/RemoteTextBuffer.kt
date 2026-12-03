@@ -24,7 +24,6 @@ class RemoteTextBuffer(val charLimit: Int = PairingSession.DEFAULT_CHAR_LIMIT) {
         fun clamp(text: String, limit: Int): String {
             if (limit <= 0) return ""
             if (text.length <= limit) {
-
                 return text
             }
             var count = 0

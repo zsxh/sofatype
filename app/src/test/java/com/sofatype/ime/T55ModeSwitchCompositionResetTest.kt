@@ -23,7 +23,6 @@ class T55ModeSwitchCompositionResetTest {
 
     @Test
     fun `大小写键不再承载语言切换`() {
-
         assertFalse(
             "ToggleCase 分支不得再切语言（决策 51-②：决策 49 中文态[⇧]路径废止删除）",
             toggleCaseBody.contains("languageMode"),

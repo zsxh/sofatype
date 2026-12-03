@@ -75,7 +75,12 @@ class WsFrameCodecTest {
     @Test
     fun maskedEncodingSetsMaskBitAndWritesKey() {
         val key = byteArrayOf(0x01, 0x02, 0x03, 0x04)
-        val bytes = WsFrameCodec.encode(WsOpcode.TEXT, "Hi".toByteArray(StandardCharsets.US_ASCII), mask = true, maskKey = key)
+        val bytes = WsFrameCodec.encode(
+            WsOpcode.TEXT,
+            "Hi".toByteArray(StandardCharsets.US_ASCII),
+            mask = true,
+            maskKey = key
+        )
         assertEquals(0x80, bytes[0].toInt() and 0x80)
         assertEquals(0x82, bytes[1].toInt() and 0xFF)
         assertTrue(bytes.copyOfRange(2, 6).contentEquals(key))
@@ -83,7 +88,6 @@ class WsFrameCodecTest {
 
     @Test
     fun decodesMaskedClientFrameWithHandComputedBytes() {
-
         val frame = decode(byteArrayOf(0x81.toByte(), 0x82.toByte(), 0x01, 0x02, 0x03, 0x04, 0x40, 0x40))
         assertEquals(WsOpcode.TEXT, frame?.opcode)
         assertTrue(frame?.isFinal == true)
@@ -118,7 +122,6 @@ class WsFrameCodecTest {
     @Test
     fun truncatedPayloadThrowsEof() {
         try {
-
             decode(byteArrayOf(0x81.toByte(), 0x85.toByte(), 0x01, 0x02, 0x03, 0x04, 0x41))
         } catch (e: EOFException) {
             return
@@ -136,7 +139,16 @@ class WsFrameCodecTest {
         val key = byteArrayOf(0, 0, 0, 0)
         assertEquals(
             1002,
-            failCode { decode(WsFrameCodec.encode(WsOpcode.TEXT, ByteArray(0), mask = true, maskKey = key).also { it[0] = (0x80 or 0x3).toByte() }) },
+            failCode {
+                decode(
+                    WsFrameCodec.encode(
+                        WsOpcode.TEXT,
+                        ByteArray(0),
+                        mask = true,
+                        maskKey = key
+                    ).also { it[0] = (0x80 or 0x3).toByte() }
+                )
+            },
         )
     }
 

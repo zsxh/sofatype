@@ -9,7 +9,6 @@ class RemoteUiTextTest {
 
     @Test
     fun guideStepsMatchPrdFrB1Verbatim() {
-
         assertEquals(3, RemoteUiText.GUIDE_STEPS.size)
         assertEquals("手机与电视连接同一 Wi-Fi", RemoteUiText.GUIDE_STEPS[0])
         assertEquals("点按「远程输入」出示二维码", RemoteUiText.GUIDE_STEPS[1])
@@ -29,21 +28,18 @@ class RemoteUiTextTest {
 
     @Test
     fun statusThreeStatesMatchPrdFrB9AndFrB3() {
-
         assertEquals("等待手机扫码", RemoteUiText.STATUS_WAITING_SCAN)
         assertEquals("实时接收中", RemoteUiText.STATUS_CONNECTED)
     }
 
     @Test
     fun connectedFaceAndFromLabelsPerDecision61() {
-
         assertEquals("已连接", RemoteUiText.CONNECTED_FACE_TEXT)
         assertEquals("来自 ·", RemoteUiText.CONNECTED_FROM_LABEL)
     }
 
     @Test
     fun clientCodeTextFormatsTypeDeviceAndTwoDigitNumber() {
-
         assertEquals("微信设备 01", ClientCode(DeviceType.WECHAT, 1).text)
         assertEquals("苹果设备 03", ClientCode(DeviceType.APPLE, 3).text)
         assertEquals("安卓设备 09", ClientCode(DeviceType.ANDROID, 9).text)
@@ -59,7 +55,6 @@ class RemoteUiTextTest {
 
     @Test
     fun statusDisconnectedTextMatchesFrB8() {
-
         assertEquals("连接已断开", RemoteUiText.STATUS_DISCONNECTED)
     }
 
@@ -79,7 +74,6 @@ class RemoteUiTextTest {
 
     @Test
     fun guideButtonLabelAndDescriptionMatchArtboard() {
-
         assertEquals("远 程 输 入", RemoteUiText.GUIDE_BUTTON_LABEL)
         assertEquals("进入远程输入模式", RemoteUiText.GUIDE_BUTTON_DESCRIPTION)
     }

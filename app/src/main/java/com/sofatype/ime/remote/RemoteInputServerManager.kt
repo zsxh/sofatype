@@ -189,13 +189,13 @@ object RemoteInputServerManager {
             }
             server = instance
             addressText = address.hostAddress
-            pairingUrlText = "http://${address.hostAddress}:${startedPort}/?token=${tokens.peek()}"
+            pairingUrlText = "http://${address.hostAddress}:$startedPort/?token=${tokens.peek()}"
             watcherContext = context.applicationContext
             registerNetworkWatcher(context.applicationContext)
 
             armIdleExit(System.currentTimeMillis())
 
-            Timber.tag(TAG).i("远程输入服务已启动：${addressUrl()}；配对地址：${pairingUrlText}（WS 端点同端口 /ws）")
+            Timber.tag(TAG).i("远程输入服务已启动：${addressUrl()}；配对地址：$pairingUrlText（WS 端点同端口 /ws）")
 
             mainHandler.post { onPairingStateChanged?.invoke() }
             return RemoteInputServer.StartResult.Started(startedPort)
@@ -212,7 +212,6 @@ object RemoteInputServerManager {
             address,
             requestedPort,
             wsDelegateFactory = {
-
                 lateinit var session: PairingSession
                 session = PairingSession(
                     tokens = tokens,
@@ -239,7 +238,6 @@ object RemoteInputServerManager {
     fun stop(): Boolean {
         val notifyTarget: PairedConnection?
         synchronized(this) {
-
             exitRequested = true
             if (server == null || stopping) return false
             stopping = true
@@ -250,7 +248,6 @@ object RemoteInputServerManager {
             return true
         }
         teardown.execute {
-
             runCatching { notifyTarget.sender.send(DISCONNECT_TV_EXIT_MESSAGE) }
             runCatching { notifyTarget.close(CLOSE_NORMAL_EXIT) }
             stopNow()
@@ -343,7 +340,6 @@ object RemoteInputServerManager {
 
             cancelConnectedIdleWatch()
             mainHandler.post {
-
                 val noticeUntil = System.currentTimeMillis() + DISCONNECT_NOTICE_MS
                 disconnectNoticeUntil = noticeUntil
                 onRemoteTextChanged?.invoke(null)
@@ -382,7 +378,6 @@ object RemoteInputServerManager {
             teardown.execute {
                 ack(aftermath.acknowledge)
                 if (aftermath.clearRemoteBuffer) {
-
                     remoteBuffer.clear()
                     mainHandler.post { onRemoteTextChanged?.invoke(null) }
                 }
@@ -561,9 +556,7 @@ object RemoteInputServerManager {
         val notifyTarget: PairedConnection? = synchronized(this) { pairedSessions.currentConnection() }
         Timber.tag(TAG).i("检测到网络变化，重建远程输入服务并刷新二维码")
         teardown.execute {
-
             runCatching {
-
                 if (notifyTarget != null) {
                     runCatching { notifyTarget.sender.send(DISCONNECT_NETWORK_REBUILD_MESSAGE) }
                     runCatching { notifyTarget.close(CLOSE_NORMAL_EXIT) }
@@ -586,7 +579,6 @@ object RemoteInputServerManager {
     }
 
     fun debugNetworkChange() {
-
         if (!BuildConfig.DEBUG) {
             Timber.tag(TAG).w("网络变化模拟入口仅 debug 构建可用（决策 21）")
             return

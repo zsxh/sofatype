@@ -30,7 +30,6 @@ class T65KeyFaceDefaultsTest {
 
     @Test
     fun `键盘视图创建不复位语言与大小写会话记忆`() {
-
         val body = serviceBody("override fun onCreateInputView()")
         assertFalse(
             "键盘视图创建不得重置语言模式（决策 51-① 会话记忆：记住上次中/英）",
@@ -181,7 +180,6 @@ class T65KeyFaceDefaultsTest {
 
     @Test
     fun `英文态按上档维持纯大小写切换`() {
-
         val toggleCase = serviceBody("KeyAction.ToggleCase -> {").substringBefore("\n    }")
         val flipIdx = toggleCase.indexOf("caseState = if (caseState == CaseState.UPPER)")
         val applyIdx = toggleCase.indexOf("applyCaseState()")
@@ -191,7 +189,6 @@ class T65KeyFaceDefaultsTest {
 
     @Test
     fun `分词键仅在组合态生效且中英切换为唯一切英路径`() {
-
         val segmentBranch = serviceBody("KeyAction.Segment -> {").substringBefore("\n    }")
         assertTrue(
             "分词键须在组合态内插切分符（composer.appendSegment）",
@@ -276,12 +273,10 @@ class T65KeyFaceDefaultsTest {
             chipAppearance.contains("R.color.text_body") &&
                 !chipAppearance.contains("R.color.accent_text"),
         )
-
     }
 
     @Test
     fun `完成键常态与普通键一致`() {
-
         val bgKeyDone = mainSource("res/drawable/bg_key_done.xml")
 
         val normalBlock = bgKeyDone.substringAfterLast("<item")
@@ -291,7 +286,9 @@ class T65KeyFaceDefaultsTest {
         )
         assertTrue(
             "完成键常态文字须与普通键一致 #E8EEF5（决策 46-①，青字废止）",
-            serviceBody("private fun textColorOf(variant: KeyVariant)").contains("KeyVariant.ACCENT -> R.color.text_body"),
+            serviceBody(
+                "private fun textColorOf(variant: KeyVariant)"
+            ).contains("KeyVariant.ACCENT -> R.color.text_body"),
         )
         val focusBlock = blockAround(bgKeyDone, "state_focused")
         assertTrue(
@@ -302,7 +299,6 @@ class T65KeyFaceDefaultsTest {
 
     @Test
     fun `非选中功能按键文字与字重一致`() {
-
         val settingsLayout = mainSource("res/layout/activity_settings.xml")
         for (id in listOf("btn_check_update", "btn_test_typing")) {
             val block = settingsLayout.substringAfter("@+id/$id").substringBefore("/>")
@@ -350,10 +346,11 @@ class T65KeyFaceDefaultsTest {
 
     @Test
     fun `焦点键与状态键形态不回归`() {
-
         assertTrue(
             "键帽焦点底由 bg_key selector 表达（决策 44 / 50-② 口径）",
-            serviceBody("private fun backgroundOf(variant: KeyVariant)").contains("KeyVariant.CHARACTER, KeyVariant.FUNCTION -> R.drawable.bg_key"),
+            serviceBody(
+                "private fun backgroundOf(variant: KeyVariant)"
+            ).contains("KeyVariant.CHARACTER, KeyVariant.FUNCTION -> R.drawable.bg_key"),
         )
 
         assertTrue(

@@ -1,6 +1,5 @@
 package com.sofatype.ime
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,7 +42,6 @@ class T66DefaultsAndCandidatesTest {
 
     @Test
     fun `候选栏为单行行内翻页模型且更多入口废止`() {
-
         assertFalse("「更多⌄」入口 tag 须移除（决策 53）", service.contains("MORE_TOGGLE_ID"))
         assertFalse("「更多⌄」标注常量须移除（决策 53）", service.contains("MORE_DESC_COLLAPSED"))
         assertFalse("展开行容器须移除（决策 53）", service.contains("moreBar"))
@@ -66,7 +64,9 @@ class T66DefaultsAndCandidatesTest {
             "候选行结构 = 左箭头 + 当前页 chips + 弹性占位 + 右箭头（画板 2）",
             render.contains("createCandArrowView()") && render.contains("1f"),
         )
-        val handleRow = serviceBody("private fun handleCandidateRowDirection(currentId: String, direction: FocusDirection)")
+        val handleRow = serviceBody(
+            "private fun handleCandidateRowDirection(currentId: String, direction: FocusDirection)"
+        )
         assertTrue(
             "候选行方向导航须走 CandidatePager.move（页缘翻页）",
             handleRow.contains("CandidatePager.move(index, direction, candPages)"),
@@ -94,7 +94,9 @@ class T66DefaultsAndCandidatesTest {
         )
         assertTrue(
             "箭头键面为 < > 字符样式（决策 53 / 画板 2）",
-            arrow.contains("Typeface.BOLD") && service.contains("left.text = \"<\"") && service.contains("right.text = \">\""),
+            arrow.contains("Typeface.BOLD") &&
+                service.contains("left.text = \"<\"") &&
+                service.contains("right.text = \">\""),
         )
         val refresh = serviceBody("private fun refreshCandArrowAppearance()")
         assertTrue(
@@ -113,7 +115,6 @@ class T66DefaultsAndCandidatesTest {
 
     @Test
     fun `空格选中当前页第一候选`() {
-
         val space = serviceBody("KeyAction.Space -> {").substringBefore("\n    }")
         assertTrue(
             "空格选词须取当前页页首候选（candPages[candPage].first）",
@@ -146,7 +147,6 @@ class T66DefaultsAndCandidatesTest {
 
     @Test
     fun `焦点底色Token加深为028`() {
-
         assertTrue(
             "accent_wash_strong 须为 #4738BDF8（决策 54：焦点键底 .16 → .28）",
             colors.contains("<color name=\"accent_wash_strong\">#4738BDF8</color>"),

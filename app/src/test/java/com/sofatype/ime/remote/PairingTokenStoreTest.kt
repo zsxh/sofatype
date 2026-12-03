@@ -16,7 +16,10 @@ class PairingTokenStoreTest {
         val store = newStore()
         val token = store.issue()
         assertEquals("16 字节 → Base64URL 22 字符", 22, token.length)
-        assertTrue("仅 URL 安全字母表", token.all { it in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" })
+        assertTrue(
+            "仅 URL 安全字母表",
+            token.all { it in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" }
+        )
         assertFalse("不含 padding", token.contains('='))
         assertTrue(store.isActive)
         assertEquals(token, store.peek())

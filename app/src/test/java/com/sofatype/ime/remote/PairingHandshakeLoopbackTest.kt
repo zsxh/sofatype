@@ -39,8 +39,10 @@ class PairingHandshakeLoopbackTest {
 
         fun handshake() {
             output.write(
-                ("GET /ws HTTP/1.1\r\nHost: t\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
-                    "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n")
+                (
+                    "GET /ws HTTP/1.1\r\nHost: t\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+                        "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n"
+                    )
                     .toByteArray(StandardCharsets.US_ASCII),
             )
             output.flush()
@@ -165,7 +167,6 @@ class PairingHandshakeLoopbackTest {
 
     @Test
     fun directUrlAccessWithoutTokenGetsRejectedStateThenClose4001() {
-
         val store = PairingTokenStore()
         store.issue()
         val (_, port) = newServer(store)

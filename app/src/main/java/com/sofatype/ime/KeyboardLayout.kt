@@ -117,7 +117,10 @@ object KeyboardLayout {
     }
 
     private val englishRows: List<KeyRow> = listOf(
-        KeyRow(digitCells('1', '3') + Cell.Spacer + letterCells('a', 'g') + Cell.Spacer + row1TailCells(LanguageMode.ENGLISH)),
+        KeyRow(
+            digitCells('1', '3') + Cell.Spacer + letterCells('a', 'g') + Cell.Spacer +
+                row1TailCells(LanguageMode.ENGLISH)
+        ),
 
         KeyRow(
             digitCells('4', '6') + Cell.Spacer + letterCells('h', 'n') + Cell.Spacer +
@@ -239,7 +242,12 @@ object KeyboardLayout {
 
     private fun digitCells(from: Char, to: Char): List<Cell> = (from..to).map { charCell("digit_$it", it.toString()) }
 
-    private fun letterCells(from: Char, to: Char): List<Cell> = (from..to).map { charCell(it.toString(), it.toString()) }
+    private fun letterCells(from: Char, to: Char): List<Cell> = (from..to).map {
+        charCell(
+            it.toString(),
+            it.toString()
+        )
+    }
 
     private fun fnCell(
         id: String,

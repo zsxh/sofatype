@@ -18,8 +18,14 @@ class T86HiddenWakeFallbackTest {
 
         fun wake(): HiddenConfirmWake.Result = HiddenConfirmWake(
             requestShowSelf = layer1,
-            vetoed = { vetoCalls++; veto },
-            showWindow = { showWindowCalls++; layer2() },
+            vetoed = {
+                vetoCalls++
+                veto
+            },
+            showWindow = {
+                showWindowCalls++
+                layer2()
+            },
             trace = { traces.add(it) },
         ).wake()
     }
@@ -145,7 +151,6 @@ class T86HiddenWakeFallbackTest {
 
     @Test
     fun `隐藏态确认分支先核无会话透传再接线分层兜底`() {
-
         val service = mainSource("SofatypeImeService.kt")
         val gateIdx = service.indexOf("if (!isInputViewShown() && !confirmWakeSessionActive())")
         assertTrue("确认键隐藏态分支须含无会话门控（T88）", gateIdx >= 0)

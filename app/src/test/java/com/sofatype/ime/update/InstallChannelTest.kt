@@ -27,7 +27,6 @@ class InstallChannelTest {
 
     @Test
     fun sessionMinSdkConstantIs24() {
-
         assertEquals(24, InstallChannels.SESSION_MIN_SDK)
     }
 }

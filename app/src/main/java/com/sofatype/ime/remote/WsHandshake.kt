@@ -20,9 +20,11 @@ object WsHandshake {
             headers["sec-websocket-version"]?.trim() == REQUIRED_VERSION
 
     fun upgradeResponse(clientKey: String): ByteArray =
-        ("HTTP/1.1 101 Switching Protocols\r\n" +
-            "Upgrade: websocket\r\n" +
-            "Connection: Upgrade\r\n" +
-            "Sec-WebSocket-Accept: ${acceptKey(clientKey)}\r\n" +
-            "\r\n").toByteArray(StandardCharsets.US_ASCII)
+        (
+            "HTTP/1.1 101 Switching Protocols\r\n" +
+                "Upgrade: websocket\r\n" +
+                "Connection: Upgrade\r\n" +
+                "Sec-WebSocket-Accept: ${acceptKey(clientKey)}\r\n" +
+                "\r\n"
+            ).toByteArray(StandardCharsets.US_ASCII)
 }

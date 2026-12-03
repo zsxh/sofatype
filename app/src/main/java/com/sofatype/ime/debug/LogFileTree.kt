@@ -6,7 +6,6 @@ import java.io.File
 class LogFileTree(private val writer: LogFileWriter) : Timber.Tree() {
 
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-
         writer.append(LogFileFormatter.formatLine(TimestampSource.now(), priority, tag, message))
     }
 

@@ -73,8 +73,10 @@ class RemoteInputLoopbackTest {
 
         fun handshake() {
             output.write(
-                ("GET /ws HTTP/1.1\r\nHost: t\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
-                    "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n")
+                (
+                    "GET /ws HTTP/1.1\r\nHost: t\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+                        "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n"
+                    )
                     .toByteArray(StandardCharsets.US_ASCII),
             )
             output.flush()
@@ -110,9 +112,9 @@ class RemoteInputLoopbackTest {
 
         fun readUntilEof(): Long {
             val start = System.currentTimeMillis()
-            while (input.read() != -1) {
-
-            }
+            do {
+                val b = input.read()
+            } while (b != -1)
             return System.currentTimeMillis() - start
         }
 
@@ -218,7 +220,6 @@ class RemoteInputLoopbackTest {
 
     @Test
     fun closeAwaitDeadlineSurvivesHalfFrameStall() {
-
         val store = PairingTokenStore()
         store.issue()
         val server = RemoteInputServer(
@@ -291,7 +292,6 @@ class RemoteInputLoopbackTest {
 
     @Test
     fun stateCarriesRollingPairingUrlEndToEnd() {
-
         val biz = Biz(loopback, servers, pairingUrl = "http://10.0.2.15:40000/?token=rolled")
         val (_, port, token) = biz.newServer()
         openWs(port).use { client ->
@@ -304,7 +304,6 @@ class RemoteInputLoopbackTest {
 
     @Test
     fun disconnectMessageIsAcceptedAndConnectionStaysUsable() {
-
         val biz = Biz(loopback, servers)
         val (_, port, token) = biz.newServer()
         openWs(port).use { client ->

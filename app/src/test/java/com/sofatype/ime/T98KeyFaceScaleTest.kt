@@ -62,7 +62,11 @@ class T98KeyFaceScaleTest {
         assertEquals("符号板空格键 24px 档", KeyTextSize.SMALL, SymbolsLayout.spaceKey.textSize)
 
         val halfWidth = SymbolsLayout.allKeys(SymbolsWidth.HALF_WIDTH)
-        assertEquals("全/半键 20px 档（三字符）", KeyTextSize.TRIPLE, halfWidth.first { it.id == SymbolsLayout.TOGGLE_WIDTH_ID }.textSize)
+        assertEquals(
+            "全/半键 20px 档（三字符）",
+            KeyTextSize.TRIPLE,
+            halfWidth.first { it.id == SymbolsLayout.TOGGLE_WIDTH_ID }.textSize
+        )
         assertEquals("符号板返回键 24px 档", KeyTextSize.SMALL, halfWidth.first { it.id == SymbolsLayout.BACK_ID }.textSize)
     }
 

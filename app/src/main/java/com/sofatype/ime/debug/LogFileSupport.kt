@@ -29,7 +29,6 @@ object LogFileTail {
             val raw = ByteArray((size - rawStart).toInt())
             raf.readFully(raw)
             if (rawStart > 0) {
-
                 raf.seek(rawStart - 1)
                 val prev = raf.read()
                 if (prev != '\n'.code) {
@@ -47,7 +46,6 @@ object LogFileTail {
         val temp = File(file.parentFile, file.name + ".rotate-tmp")
         temp.writeBytes(kept)
         if (!temp.renameTo(file)) {
-
             file.writeBytes(kept)
             temp.delete()
         }

@@ -25,7 +25,6 @@ class LogRotationTest {
 
     @Test
     fun `现有长度不足保留量时丢弃为零`() {
-
         val plan = LogRotation.plan(100, oneMb * 3, oneMb)
         assertEquals(oneMb / 2, plan!!.keepBytes)
         assertEquals(0, plan.discardBytes)

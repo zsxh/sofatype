@@ -18,7 +18,6 @@ import java.util.concurrent.TimeUnit
 class PinyinEngineLoaderTest {
 
     private fun dictData(words: List<Pair<String, Double>>): DictData {
-
         val syllables = listOf("ni", "hao", "ke", "ting", "dian", "shi")
         val wordList = words.map { it.first }
         var entryIndex = 0
@@ -174,7 +173,6 @@ class PinyinEngineLoaderTest {
 
     @Test
     fun `恒记通道源码零输入内容面引用`() {
-
         val source = File("src/main/java/com/sofatype/ime/PinyinEngineLoader.kt").readText()
         val banned = listOf(
             "composer",
@@ -195,7 +193,6 @@ class PinyinEngineLoaderTest {
 
     @Test
     fun `查询路径零加载语义_未启动预加载即无引擎`() {
-
         val testLoader = loader(mapOpenAsset("full.bin" to fullBytes(), "highfreq.bin" to highFreqBytes()))
         assertNull(testLoader.engineForQuery())
         assertEquals(emptyList<String>(), queryWords(testLoader, "ni"))

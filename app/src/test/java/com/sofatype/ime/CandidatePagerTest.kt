@@ -10,7 +10,6 @@ class CandidatePagerTest {
 
     @Test
     fun `页区间即候选全局下标无需偏移换算`() {
-
         val pages = CandidatePager.paginate(widths(8, 100), 10, 320)
         assertEquals(listOf(0..2, 3..5, 6..7), pages)
 
@@ -27,14 +26,12 @@ class CandidatePagerTest {
 
     @Test
     fun `页容量随可用宽度自适应`() {
-
         assertEquals(listOf(0..2, 3..5, 6..7), CandidatePager.paginate(widths(8, 100), 10, 320))
         assertEquals(listOf(0..7), CandidatePager.paginate(widths(8, 100), 10, 870))
     }
 
     @Test
     fun `放不下的候选不进本页且超宽chip独占一页`() {
-
         val pages = CandidatePager.paginate(widths(5, 100), 10, 320)
         assertEquals(listOf(0..2, 3..4), pages)
 

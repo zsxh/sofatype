@@ -71,9 +71,15 @@ object ScelDictParser {
             var groupBroken = false
             repeat(same) {
                 if (groupBroken) return@repeat
-                if (groupPos + 4 + wordBytes > data.size) { groupBroken = true; return@repeat }
+                if (groupPos + 4 + wordBytes > data.size) {
+                    groupBroken = true
+                    return@repeat
+                }
                 val wordLenAgain = readU16(data, groupPos).toInt()
-                if (wordLenAgain != wordBytes) { groupBroken = true; return@repeat }
+                if (wordLenAgain != wordBytes) {
+                    groupBroken = true
+                    return@repeat
+                }
                 val extLen = readU16(data, groupPos + 2 + wordBytes).toInt()
                 if (extLen < 0 || extLen > MAX_EXT_BYTES || groupPos + 4 + wordBytes + extLen > data.size) {
                     groupBroken = true

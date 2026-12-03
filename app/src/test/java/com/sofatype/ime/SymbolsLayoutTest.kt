@@ -39,7 +39,11 @@ class SymbolsLayoutTest {
             row.forEachIndexed { colIndex, key ->
                 val expected = expectedFullMatrix[rowIndex][colIndex]
                 assertEquals("全角 R${rowIndex + 1}C${colIndex + 1} 键面应与原型一致", expected, key.label)
-                assertEquals("全角 R${rowIndex + 1}C${colIndex + 1} 输出值应与键面一致", expected, (key.action as KeyAction.Text).value)
+                assertEquals(
+                    "全角 R${rowIndex + 1}C${colIndex + 1} 输出值应与键面一致",
+                    expected,
+                    (key.action as KeyAction.Text).value
+                )
             }
         }
     }
@@ -53,21 +57,23 @@ class SymbolsLayoutTest {
             row.forEachIndexed { colIndex, key ->
                 val expected = expectedHalfMatrix[rowIndex][colIndex]
                 assertEquals("半角 R${rowIndex + 1}C${colIndex + 1} 键面应与原型一致", expected, key.label)
-                assertEquals("半角 R${rowIndex + 1}C${colIndex + 1} 输出值应与键面一致", expected, (key.action as KeyAction.Text).value)
+                assertEquals(
+                    "半角 R${rowIndex + 1}C${colIndex + 1} 输出值应与键面一致",
+                    expected,
+                    (key.action as KeyAction.Text).value
+                )
             }
         }
     }
 
     @Test
     fun halfWidthR5C7IsHalfWidthYenSign() {
-
         assertEquals('¥'.toString(), SymbolsLayout.matrixKeys(SymbolsWidth.HALF_WIDTH)[4][6].label)
         assertEquals("￥", SymbolsLayout.matrixKeys(SymbolsWidth.FULL_WIDTH)[4][6].label)
     }
 
     @Test
     fun matrixKeyIdsAreUniquePerPage() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val ids = SymbolsLayout.allMatrixKeys(width).map { it.id }
             assertEquals("页内矩阵键 id 必须唯一（$width）", ids.size, ids.distinct().size)
@@ -76,7 +82,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun symbolKeysHaveAccessibilityLabels() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             for (key in SymbolsLayout.allMatrixKeys(width)) {
                 assertTrue("键 ${key.id} 无障碍标注不能为空白", key.contentDescription.isNotBlank())
@@ -87,7 +92,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun digitColumnMatchesLettersKeyboard() {
-
         for (offset in 0..SymbolsLayout.MAX_WINDOW_OFFSET) {
             for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
                 val nav = navigator(width, offset)
@@ -103,7 +107,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun dotComKeyMatchesLettersKeyboardStyle() {
-
         val dotCom = keysOf(SymbolsWidth.FULL_WIDTH).first { it.id == "dot_com" }
         assertEquals(KeyVariant.FUNCTION, dotCom.variant)
         assertEquals(KeyTextSize.SMALL, dotCom.textSize)
@@ -112,7 +115,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun digitAndFunctionColumnsFixedAcrossWindows() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val defaultNav = navigator(width, 0)
             val bottomNav = navigator(width, SymbolsLayout.MAX_WINDOW_OFFSET)
@@ -134,7 +136,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun defaultWindowShowsRealRowsOneToFour() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val nav = navigator(width, 0)
             val keyById = keysOf(width, 0).associateBy { it.id }
@@ -143,7 +144,13 @@ class SymbolsLayoutTest {
                 for (col in 4..10) {
                     val key = nav.keyAt(windowRow, col)?.let { keyById[it] }
                     val expectedSym = expected[windowRow - 1][col - 4]
-                    assertEquals("默认态显示行 $windowRow col$col 应为 R${windowRow}C${col - 3}（$width）", expectedSym, key?.let { (it.action as? KeyAction.Text)?.value })
+                    assertEquals(
+                        "默认态显示行 $windowRow col$col 应为 R${windowRow}C${col - 3}（$width）",
+                        expectedSym,
+                        key?.let {
+                            (it.action as? KeyAction.Text)?.value
+                        }
+                    )
                 }
             }
             assertTrue("默认态下方还有真实行（R5）", SymbolsLayout.canStepDown(0))
@@ -153,7 +160,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun steppedWindowShowsRealRowsTwoToFive() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val nav = navigator(width, 1)
             val keyById = keysOf(width, 1).associateBy { it.id }
@@ -162,7 +168,13 @@ class SymbolsLayoutTest {
                 for (col in 4..10) {
                     val key = nav.keyAt(windowRow, col)?.let { keyById[it] }
                     val expectedSym = expected[windowRow][col - 4]
-                    assertEquals("下移态显示行 $windowRow col$col 应为 R${windowRow + 1}C${col - 3}（$width）", expectedSym, key?.let { (it.action as? KeyAction.Text)?.value })
+                    assertEquals(
+                        "下移态显示行 $windowRow col$col 应为 R${windowRow + 1}C${col - 3}（$width）",
+                        expectedSym,
+                        key?.let {
+                            (it.action as? KeyAction.Text)?.value
+                        }
+                    )
                 }
             }
             assertTrue("下移态下方无真实行", !SymbolsLayout.canStepDown(1))
@@ -173,7 +185,9 @@ class SymbolsLayoutTest {
     @Test
     fun windowOffsetOutOfRangeIsRejected() {
         assertThrows(IllegalArgumentException::class.java) { SymbolsLayout.rows(SymbolsWidth.FULL_WIDTH, -1) }
-        assertThrows(IllegalArgumentException::class.java) { SymbolsLayout.rows(SymbolsWidth.HALF_WIDTH, SymbolsLayout.MAX_WINDOW_OFFSET + 1) }
+        assertThrows(IllegalArgumentException::class.java) {
+            SymbolsLayout.rows(SymbolsWidth.HALF_WIDTH, SymbolsLayout.MAX_WINDOW_OFFSET + 1)
+        }
     }
 
     @Test
@@ -259,7 +273,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun windowGridCoversAllCells() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             for (offset in 0..SymbolsLayout.MAX_WINDOW_OFFSET) {
                 val nav = navigator(width, offset)
@@ -283,7 +296,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun movesStayInLineToNearestKey() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             for (offset in 0..SymbolsLayout.MAX_WINDOW_OFFSET) {
                 val nav = navigator(width, offset)
@@ -295,14 +307,19 @@ class SymbolsLayoutTest {
                         val horizontal = dir == FocusDirection.LEFT || dir == FocusDirection.RIGHT
                         val delta = if (dir == FocusDirection.LEFT || dir == FocusDirection.UP) -1 else 1
                         val target = nav.positionsOf(next).firstOrNull {
-                            if (horizontal) it.first == from.first && (it.second - from.second) * delta > 0
-                            else it.second == from.second && (it.first - from.first) * delta > 0
+                            if (horizontal) {
+                                it.first == from.first && (it.second - from.second) * delta > 0
+                            } else {
+                                it.second == from.second && (it.first - from.first) * delta > 0
+                            }
                         }
                         assertTrue("键 $keyId $dir 目标 $next 应落在方向侧同线", target != null)
                         val between = if (horizontal) {
-                            if (delta > 0) (from.second + 1) until target!!.second else (target!!.second + 1) until from.second
+                            if (delta > 0) (from.second + 1) until target!!.second
+                            else (target!!.second + 1) until from.second
                         } else {
-                            if (delta > 0) (from.first + 1) until target!!.first else (target!!.first + 1) until from.first
+                            if (delta > 0) (from.first + 1) until target!!.first
+                            else (target!!.first + 1) until from.first
                         }.map { if (horizontal) from.first to it else it to from.second }
                         assertTrue(
                             "键 $keyId $dir 与目标 $next 之间不得夹实键（不跳变）",
@@ -316,7 +333,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun rowFourNavigatesCellByCellWithoutEmptyCells() {
-
         val full = navigator(SymbolsWidth.FULL_WIDTH, 0)
         assertEquals("fw_r4c1", full.next("at", FocusDirection.RIGHT))
         assertEquals("at", full.next("fw_r4c1", FocusDirection.LEFT))
@@ -330,7 +346,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun edgeMovesKeepFocus() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val nav = navigator(width)
             assertNull(nav.next("digit_1", FocusDirection.LEFT))
@@ -341,8 +356,13 @@ class SymbolsLayoutTest {
 
             val bottomNav = navigator(width, SymbolsLayout.MAX_WINDOW_OFFSET)
             assertNull(bottomNav.next("dot_com", FocusDirection.DOWN))
-            assertNull(bottomNav.next(if (width == SymbolsWidth.HALF_WIDTH) "hw_r5c7" else "fw_r5c7", FocusDirection.DOWN))
-            assertEquals(SymbolsLayout.SPACE_ID, bottomNav.next(if (width == SymbolsWidth.HALF_WIDTH) "hw_r5c7" else "fw_r5c7", FocusDirection.RIGHT))
+            assertNull(
+                bottomNav.next(if (width == SymbolsWidth.HALF_WIDTH) "hw_r5c7" else "fw_r5c7", FocusDirection.DOWN)
+            )
+            assertEquals(
+                SymbolsLayout.SPACE_ID,
+                bottomNav.next(if (width == SymbolsWidth.HALF_WIDTH) "hw_r5c7" else "fw_r5c7", FocusDirection.RIGHT)
+            )
             assertEquals(SymbolsLayout.DONE_ID, bottomNav.next(SymbolsLayout.SPACE_ID, FocusDirection.RIGHT))
             assertNull(bottomNav.next(SymbolsLayout.DONE_ID, FocusDirection.RIGHT))
         }
@@ -350,7 +370,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun spaceAndDoneReachableFromFunctionColumn() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val nav = navigator(width)
             assertEquals(SymbolsLayout.BACK_ID, nav.next(SymbolsLayout.TOGGLE_WIDTH_ID, FocusDirection.DOWN))
@@ -385,7 +404,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun denseTextSizeForMultiCharHalfWidthKeys() {
-
         val dense = SymbolsLayout.allMatrixKeys(SymbolsWidth.HALF_WIDTH).filter { it.label!!.length >= 2 }
         assertEquals(setOf("...", "--"), dense.map { it.label }.toSet())
         assertTrue(dense.all { it.textSize == KeyTextSize.DENSE })
@@ -409,7 +427,6 @@ class SymbolsLayoutTest {
 
     @Test
     fun columnRhythmMatchesArtboard() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             for (offset in 0..SymbolsLayout.MAX_WINDOW_OFFSET) {
                 val rows = SymbolsLayout.rows(width, offset)

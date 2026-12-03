@@ -20,7 +20,6 @@ class RemoteUiStateTest {
 
     @Test
     fun runningWithoutPairedSessionYieldsRemoteWaitingPairingFace() {
-
         val state = RemoteUiState.of(serviceRunning = true, pairedSessionActive = false, clientCode = code)
         assertEquals(RemoteMode.REMOTE, state.mode)
         assertEquals(RemoteStatus.WAITING_SCAN, state.status)
@@ -30,7 +29,6 @@ class RemoteUiStateTest {
 
     @Test
     fun runningWithPairedSessionYieldsConnectedFaceWithClientCode() {
-
         val state = RemoteUiState.of(serviceRunning = true, pairedSessionActive = true, clientCode = code)
         assertEquals(RemoteMode.REMOTE, state.mode)
         assertEquals(RemoteStatus.CONNECTED, state.status)
@@ -40,7 +38,6 @@ class RemoteUiStateTest {
 
     @Test
     fun connectedStateKeepsNullClientCodeInDefensiveBranch() {
-
         val state = RemoteUiState.of(serviceRunning = true, pairedSessionActive = true, clientCode = null)
         assertEquals(RemoteStatus.CONNECTED, state.status)
         assertEquals(RemoteSideCardFace.CONNECTED, state.sideCardFace)
@@ -49,14 +46,12 @@ class RemoteUiStateTest {
 
     @Test
     fun pairedSessionActiveTakesPrecedenceOverTokenState() {
-
         val state = RemoteUiState.of(serviceRunning = true, pairedSessionActive = true, clientCode = code)
         assertEquals(RemoteStatus.CONNECTED, state.status)
     }
 
     @Test
     fun pairedSessionCloseWithFreshTokenYieldsBackToWaitingScan() {
-
         val state = RemoteUiState.of(serviceRunning = true, pairedSessionActive = false, clientCode = code)
         assertEquals(RemoteStatus.WAITING_SCAN, state.status)
         assertEquals(RemoteSideCardFace.PAIRING, state.sideCardFace)
@@ -65,7 +60,6 @@ class RemoteUiStateTest {
 
     @Test
     fun stoppedServiceIgnoresLingeringClientCode() {
-
         val state = RemoteUiState.of(serviceRunning = false, pairedSessionActive = false, clientCode = code)
         assertEquals(RemoteMode.KEYBOARD, state.mode)
         assertEquals(RemoteStatus.NOT_CONNECTED, state.status)
@@ -75,7 +69,6 @@ class RemoteUiStateTest {
 
     @Test
     fun statusToFaceMappingIsOneToOne() {
-
         val cases = mapOf(
             RemoteStatus.NOT_CONNECTED to RemoteSideCardFace.GUIDE,
             RemoteStatus.WAITING_SCAN to RemoteSideCardFace.PAIRING,
@@ -94,7 +87,6 @@ class RemoteUiStateTest {
 
     @Test
     fun keyboardModeImpliesNotConnectedAndRemoteModeImpliesLiveStatus() {
-
         val keyboard = RemoteUiState.of(serviceRunning = false, pairedSessionActive = false, clientCode = null)
         assertEquals(RemoteMode.KEYBOARD, keyboard.mode)
         assertEquals(RemoteStatus.NOT_CONNECTED, keyboard.status)

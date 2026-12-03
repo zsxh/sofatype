@@ -7,7 +7,10 @@ import org.junit.Test
 class SegmenterTest {
 
     private val segmenter = PinyinSegmenter(
-        setOf("a", "an", "ba", "bai", "bo", "ke", "ken", "ting", "ti", "xian", "xi", "an", "fang", "fan", "gan", "zhuang", "zhu", "ang"),
+        setOf(
+            "a", "an", "ba", "bai", "bo", "ke", "ken", "ting", "ti",
+            "xian", "xi", "an", "fang", "fan", "gan", "zhuang", "zhu", "ang",
+        ),
     )
 
     @Test
@@ -17,14 +20,12 @@ class SegmenterTest {
 
     @Test
     fun `歧义串产出全部切分方案`() {
-
         val plans = segmenter.segmentAll("xian")
         assertEquals(setOf(listOf("xian"), listOf("xi", "an")), plans.toSet())
     }
 
     @Test
     fun `三向歧义串全部枚举`() {
-
         val plans = segmenter.segmentAll("fangan")
         assertEquals(setOf(listOf("fang", "an"), listOf("fan", "gan")), plans.toSet())
     }
@@ -37,14 +38,12 @@ class SegmenterTest {
 
     @Test
     fun `含非法子串的输入无切分方案`() {
-
         assertTrue(segmenter.segmentAll("kz").isEmpty())
         assertTrue(segmenter.firstSyllables("kz").isEmpty())
     }
 
     @Test
     fun `部分可切分时保留合法前缀方案`() {
-
         assertTrue(segmenter.segmentAll("kexq").isEmpty())
     }
 
@@ -68,19 +67,16 @@ class SegmenterTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun `超过六字母的音节表拒绝构建`() {
-
         PinyinSegmenter(setOf("ke", "toolong"))
     }
 
     @Test
     fun `超过六字母的连续串无法整体成音节但可逐段切分`() {
-
         assertEquals(listOf(listOf("a", "a", "a", "a")), segmenter.segmentAll("aaaa"))
     }
 
     @Test
     fun `切分方案数上限保护生效`() {
-
         val plans = segmenter.segmentAll("a".repeat(20))
         assertTrue(plans.size <= PinyinSegmenter.MAX_PLANS)
     }

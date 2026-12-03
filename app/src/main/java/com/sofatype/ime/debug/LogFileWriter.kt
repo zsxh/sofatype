@@ -49,7 +49,7 @@ class LogFileWriter(
             if (!degraded) {
                 try {
                     logFile.parentFile?.mkdirs()
-                    FileOutputStream(logFile, false).use {  }
+                    FileOutputStream(logFile, false).use { }
                 } catch (e: IOException) {
                     degrade(e)
                 }

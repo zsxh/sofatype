@@ -30,7 +30,6 @@ class MixedAbbrQueryTest {
 
     @Test
     fun `缩写位加全拼位混合命中`() {
-
         assertEquals(listOf("中国"), wordsOf(engine(), "zguo"))
         assertEquals(60.0, engine().query("zguo").single().freq, 0.0)
 
@@ -39,13 +38,11 @@ class MixedAbbrQueryTest {
 
     @Test
     fun `混合串超出词条覆盖返回空`() {
-
         assertEquals(emptyList<Candidate>(), engine().query("zguox"))
     }
 
     @Test
     fun `声母缩写位加全拼位混合命中`() {
-
         assertEquals(listOf("这里", "治理"), wordsOf(engine(), "zhli"))
         assertEquals(200.0, engine().query("zhli").first().freq, 0.0)
 
@@ -58,7 +55,6 @@ class MixedAbbrQueryTest {
 
     @Test
     fun `声母缩写两字母即命中词前缀`() {
-
         assertEquals(listOf("这里", "治理", "中国"), wordsOf(engine(), "zh"))
 
         assertEquals(listOf("治理"), wordsOf(engine(), "ch"))
@@ -67,14 +63,12 @@ class MixedAbbrQueryTest {
 
     @Test
     fun `缩写缩写全拼三段混合命中`() {
-
         assertEquals(listOf("输入法"), wordsOf(engine(), "srfa"))
         assertEquals(100.0, engine().query("srfa").single().freq, 0.0)
     }
 
     @Test
     fun `一期纯简拼与全拼前缀不回归`() {
-
         assertEquals(listOf("输入法"), wordsOf(engine(), "srf"))
         assertEquals(listOf("输入法"), wordsOf(engine(), "sr"))
         assertEquals(listOf("这里", "治理"), wordsOf(engine(), "zl"))
@@ -87,7 +81,6 @@ class MixedAbbrQueryTest {
 
     @Test
     fun `混合路命中与两路同词去重`() {
-
         val result = engine().query("zl")
         assertEquals(listOf("这里", "治理"), result.map { it.word })
         assertEquals(200.0, result.first().freq, 0.0)

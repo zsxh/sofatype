@@ -39,7 +39,6 @@ class RemotePortPolicyTest {
 
     @Test
     fun persistedPortIsReadBackAcrossPolicyInstances() {
-
         val store = InMemoryPortStore()
         val first = RemotePortPolicy(store) { _, _ -> 55555 }.resolve { p -> PortBindAttempt.Bound(p) }
         assertEquals(PortAssignment.Randomized(55555, null), first)
@@ -48,7 +47,10 @@ class RemotePortPolicyTest {
 
         var randomCalled = false
         val second =
-            RemotePortPolicy(store) { _, _ -> randomCalled = true; 60000 }
+            RemotePortPolicy(store) { _, _ ->
+                randomCalled = true
+                60000
+            }
                 .resolve { p -> PortBindAttempt.Bound(p) }
         assertEquals(PortAssignment.Reused(55555), second)
         assertTrue("次轮不应进入随机分配", !randomCalled)
@@ -70,7 +72,6 @@ class RemotePortPolicyTest {
 
     @Test
     fun occupiedPersistedPortThenRandomRetriesHitWithinLimit() {
-
         val store = InMemoryPortStore(49200)
         var idx = 0
         val seen = mutableListOf<Int>()
@@ -116,7 +117,6 @@ class RemotePortPolicyTest {
 
     @Test
     fun defaultRandomCandidatesStayInDynamicSegment() {
-
         val store = InMemoryPortStore()
         val seen = mutableListOf<Int>()
         val assignment = RemotePortPolicy(store).resolve { port ->

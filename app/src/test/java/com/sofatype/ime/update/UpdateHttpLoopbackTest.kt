@@ -32,8 +32,11 @@ class UpdateHttpLoopbackTest {
     fun fetchTextReturnsBodyFromLoopbackServer() {
         val body = """[{"tag_name": "v0.2.0", "body": "更新说明"}]"""
         val port = startServer { path ->
-            if (path == "/releases.json") TinyResponse("200 OK", body.toByteArray(Charsets.UTF_8), "application/json")
-            else TinyResponse("404 Not Found", ByteArray(0), "text/plain")
+            if (path == "/releases.json") {
+                TinyResponse("200 OK", body.toByteArray(Charsets.UTF_8), "application/json")
+            } else {
+                TinyResponse("404 Not Found", ByteArray(0), "text/plain")
+            }
         }
         val text = UpdateHttp.fetchText("http://${loopback.hostAddress}:$port/releases.json")
         assertEquals(body, text)
@@ -51,7 +54,6 @@ class UpdateHttpLoopbackTest {
 
     @Test
     fun fetchConnectionRefusedThrowsCheckNetwork() {
-
         val socket = ServerSocket().also { it.bind(InetSocketAddress(loopback, 0)) }
         val port = socket.localPort
         socket.close()
@@ -66,8 +68,11 @@ class UpdateHttpLoopbackTest {
     fun downloadWritesExactBytesWithMonotonicProgress() {
         val payload = ByteArray(1 shl 20) { i -> (i % 251).toByte() }
         val port = startServer { path ->
-            if (path == "/app.apk") TinyResponse("200 OK", payload, "application/vnd.android.package-archive")
-            else TinyResponse("404 Not Found", ByteArray(0), "text/plain")
+            if (path == "/app.apk") {
+                TinyResponse("200 OK", payload, "application/vnd.android.package-archive")
+            } else {
+                TinyResponse("404 Not Found", ByteArray(0), "text/plain")
+            }
         }
         val dest = File(tempDir, "update_download.apk")
         var lastRead = 0L
@@ -153,24 +158,25 @@ class UpdateHttpLoopbackTest {
                                 InputStreamReader(s.getInputStream(), Charsets.ISO_8859_1),
                             )
                             val requestLine = reader.readLine() ?: return@use
-                            while (reader.readLine()?.isNotEmpty() == true) {
-
-                            }
+                            do {
+                                val headerLine = reader.readLine()
+                            } while (headerLine?.isNotEmpty() == true)
                             val path = requestLine.split(" ").getOrNull(1) ?: "/"
                             val response = handler(path)
                             val output = s.getOutputStream()
                             output.write(
-                                ("HTTP/1.1 ${response.statusLine}\r\n" +
-                                    "Content-Type: ${response.contentType}\r\n" +
-                                    "Content-Length: ${response.body.size}\r\n" +
-                                    "Connection: close\r\n" +
-                                    "\r\n").toByteArray(Charsets.ISO_8859_1),
+                                (
+                                    "HTTP/1.1 ${response.statusLine}\r\n" +
+                                        "Content-Type: ${response.contentType}\r\n" +
+                                        "Content-Length: ${response.body.size}\r\n" +
+                                        "Connection: close\r\n" +
+                                        "\r\n"
+                                    ).toByteArray(Charsets.ISO_8859_1),
                             )
                             output.write(response.body)
                             output.flush()
                         }
                     } catch (e: IOException) {
-
                     }
                 }
             }

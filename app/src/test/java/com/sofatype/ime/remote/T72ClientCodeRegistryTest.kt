@@ -14,14 +14,12 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun emptyTableIssuesNumberOne() {
-
         val reg = registry()
         assertEquals("微信设备 01", reg.issue("key-a", wechat, nowMs = 0L).text)
     }
 
     @Test
     fun missTakesTableMaxPlusOne() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.issue("key-b", apple, nowMs = 1L)
@@ -39,7 +37,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun hitUpdatesTypeButKeepsNumber() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         val reissued = reg.issue("key-a", browser, nowMs = 1000L)
@@ -50,7 +47,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun numberedKeysRemainStableWhenNewDevicesInterleave() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.issue("key-b", apple, nowMs = 1L)
@@ -62,7 +58,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun touchRollsTtlForward() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.pin("key-a")
@@ -73,7 +68,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun reconnectWithinTtlAfterDisconnectKeepsNumber() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.pin("key-a")
@@ -83,7 +77,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun reconnectAfterTtlIssuesFreshNumber() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.issue("key-b", apple, nowMs = 0L)
@@ -97,7 +90,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun expiredEntriesArePurgedLazilyOnNextAccess() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.issue("key-b", apple, nowMs = 0L)
@@ -106,7 +98,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun pinnedKeySurvivesTtlExpiryWhileConnected() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.pin("key-a")
@@ -117,7 +108,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun pinnedKeyIsNeverEvictedWhenTableIsFull() {
-
         val reg = registry()
         reg.issue("pinned", wechat, nowMs = 0L)
         reg.pin("pinned")
@@ -132,10 +122,12 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun evictionDropsLeastRecentlySeen() {
-
         val reg = registry()
         for (i in 1..8) {
-            assertEquals(i, reg.issue("key-$i", DeviceType.entries[i % DeviceType.entries.size], nowMs = i.toLong() * 1000L).number)
+            assertEquals(
+                i,
+                reg.issue("key-$i", DeviceType.entries[i % DeviceType.entries.size], nowMs = i.toLong() * 1000L).number
+            )
         }
 
         assertEquals(9, reg.issue("key-new", browser, nowMs = 9_000L).number)
@@ -145,7 +137,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun capacityStaysAtLimit() {
-
         val reg = registry()
         for (i in 1..20) {
             reg.issue("key-$i", browser, nowMs = i.toLong() * 1000L)
@@ -158,7 +149,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun anonymousIssuesSameRuleNumberWithoutStoring() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         assertEquals(2, reg.issue(null, browser, nowMs = 1L).number)
@@ -175,7 +165,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun touchIsNoOpForUnknownOrNullKeys() {
-
         val reg = registry()
         reg.touch(null, nowMs = 0L)
         reg.touch("ghost", nowMs = 0L)
@@ -184,7 +173,6 @@ class T72ClientCodeRegistryTest {
 
     @Test
     fun clearResetsTableButKeepsPinContract() {
-
         val reg = registry()
         reg.issue("key-a", wechat, nowMs = 0L)
         reg.pin("key-a")

@@ -56,8 +56,12 @@ class DictHotRealDictTest {
     fun `真实热词包分档写入绝对频次且不含已出库源词条`() {
         val hot = loadRealHot()
 
-        val shortFreqs = hot.entries.map { it.freq }.filterIndexed { i, _ -> hot.words[hot.entries[i].wordId].length <= 3 }.toSet()
-        val longFreqs = hot.entries.map { it.freq }.filterIndexed { i, _ -> hot.words[hot.entries[i].wordId].length >= 4 }.toSet()
+        val shortFreqs = hot.entries.map {
+            it.freq
+        }.filterIndexed { i, _ -> hot.words[hot.entries[i].wordId].length <= 3 }.toSet()
+        val longFreqs = hot.entries.map {
+            it.freq
+        }.filterIndexed { i, _ -> hot.words[hot.entries[i].wordId].length >= 4 }.toSet()
         assertEquals("2~3 字档应同频次", setOf(HotDictBuild.SHORT_WORD_FREQ), shortFreqs)
         assertEquals("≥4 字档应同频次", setOf(HotDictBuild.LONG_WORD_FREQ), longFreqs)
         assertTrue("长尾档应低于短词档", HotDictBuild.LONG_WORD_FREQ < HotDictBuild.SHORT_WORD_FREQ)
@@ -104,9 +108,22 @@ class DictHotRealDictTest {
         assertTrue("xyb 简拼应保留「显眼包」可命中（前 5 位）", engine.query("xyb", limit = 5).map { it.word }.contains("显眼包"))
 
         assertEquals("全拼 xianyanbao 仍应命中「显眼包」", "显眼包", engine.query("xianyanbao", limit = 5).firstOrNull()?.word)
-        assertTrue("全拼 qingtuan 应命中 THUOCL 热词「青团」（前 5 位）", engine.query("qingtuan", limit = 5).map { it.word }.contains("青团"))
-        assertTrue("全拼 dongzhiyiqing 应命中 THUOCL 长尾热词「动之以情」（前 3 位）", engine.query("dongzhiyiqing", limit = 3).map { it.word }.contains("动之以情"))
-        assertTrue("全拼 weichengnianren 应命中 THUOCL 长尾热词「未成年人」（前 3 位）", engine.query("weichengnianren", limit = 3).map { it.word }.contains("未成年人"))
+        assertTrue(
+            "全拼 qingtuan 应命中 THUOCL 热词「青团」（前 5 位）",
+            engine.query("qingtuan", limit = 5).map { it.word }.contains("青团")
+        )
+        assertTrue(
+            "全拼 dongzhiyiqing 应命中 THUOCL 长尾热词「动之以情」（前 3 位）",
+            engine.query("dongzhiyiqing", limit = 3).map {
+                it.word
+            }.contains("动之以情")
+        )
+        assertTrue(
+            "全拼 weichengnianren 应命中 THUOCL 长尾热词「未成年人」（前 3 位）",
+            engine.query("weichengnianren", limit = 3).map {
+                it.word
+            }.contains("未成年人")
+        )
     }
 
     @Test
@@ -135,7 +152,7 @@ class DictHotRealDictTest {
                 count++
             }
         }
-        println("热词合并引擎查询 ${count} 次，平均 ${"%.3f".format(totalMs / count)} ms，最大 ${"%.3f".format(maxMs)} ms")
+        println("热词合并引擎查询 $count 次，平均 ${"%.3f".format(totalMs / count)} ms，最大 ${"%.3f".format(maxMs)} ms")
         assertTrue("单次查询最大耗时 ${"%.3f".format(maxMs)} ms 超出 200 ms", maxMs < 200.0)
     }
 }

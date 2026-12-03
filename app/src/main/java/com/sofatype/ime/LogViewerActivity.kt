@@ -140,7 +140,6 @@ class LogViewerActivity : Activity() {
             SettingsKeyRouter.Route.FOCUS_LEFT,
             SettingsKeyRouter.Route.FOCUS_RIGHT,
             -> {
-
                 val root = window.decorView as? ViewGroup
                 val next = root?.let {
                     FocusFinder.getInstance()

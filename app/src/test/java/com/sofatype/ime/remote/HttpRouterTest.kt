@@ -56,7 +56,6 @@ class HttpRouterTest {
 
     @Test
     fun rootGetServesBytesFromInjectedProvider() {
-
         val custom = "<html>T15 assets page</html>".toByteArray(StandardCharsets.UTF_8)
         val route = HttpRouter.route(request("GET", "/", "host" to "x")) { custom }
         assertTrue(route is RouteResult.Respond)

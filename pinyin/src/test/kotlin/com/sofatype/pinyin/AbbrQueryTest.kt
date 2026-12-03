@@ -38,7 +38,6 @@ class AbbrQueryTest {
 
     @Test
     fun `两字母声母形态命中纯声母首音节词`() {
-
         assertEquals(listOf("中国", "重"), wordsOf(engine(), "zh"))
 
         assertEquals(emptyList<Candidate>(), engine().query("zr"))
@@ -46,13 +45,11 @@ class AbbrQueryTest {
 
     @Test
     fun `三层级合并_全拼路排前_简拼次之_混合路殿后`() {
-
         assertEquals(listOf("傻哈", "上海", "山"), wordsOf(engine(), "sh"))
     }
 
     @Test
     fun `单字母取简拼路超集按频次统一排序`() {
-
         val engine = engine()
         assertEquals(listOf("上海", "山", "傻哈", "嘶"), wordsOf(engine, "s"))
         assertEquals(100.0, engine.query("s").first().freq, 0.0)
@@ -61,7 +58,6 @@ class AbbrQueryTest {
 
     @Test
     fun `单字母多读音只按匹配读音计频`() {
-
         val engine = engine()
         assertEquals(listOf("中国", "重"), wordsOf(engine, "z"))
         assertEquals(50.0, engine.query("z").last().freq, 0.0)

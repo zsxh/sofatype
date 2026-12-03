@@ -35,7 +35,6 @@ class UpdateVersionTest {
 
     @Test
     fun nonNumericSegmentCountsAsZero() {
-
         assertEquals(0, UpdateVersion.compare("0.2.0", "v0.2.0-rc1"))
 
         assertTrue(UpdateVersion.compare("0.1.0", "v0.x.1") < 0)

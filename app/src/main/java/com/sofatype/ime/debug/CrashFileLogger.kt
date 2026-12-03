@@ -14,7 +14,6 @@ object CrashFileLogger {
                     DebugLogController.writeCrashStack(throwable)
                 }
             } catch (_: Throwable) {
-
             }
             previous?.uncaughtException(thread, throwable)
         }

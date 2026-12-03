@@ -26,11 +26,9 @@ object DebugLogController {
     fun setEnabled(context: Context, value: Boolean) {
         DebugLogStore.writeEnabled(context, value)
         if (value) {
-
             LogFileTree.mount(logsDir)
             Timber.tag(TAG).i("调试日志已开启（档位 ${DebugLogOptions.label(DebugLogStore.sizeMb)}）")
         } else {
-
             Timber.tag(TAG).i("调试日志已关闭")
             LogFileTree.unmount()
         }
@@ -46,10 +44,9 @@ object DebugLogController {
             writer.clear()
             Timber.tag(TAG).i("日志文件已清空")
         } else {
-
             val file = logFile()
             if (file.exists()) {
-                FileOutputStream(file, false).use {  }
+                FileOutputStream(file, false).use { }
             }
         }
     }

@@ -14,14 +14,12 @@ class RemoteCommitAftermathTest {
 
     @Test
     fun `上屏成功-不停服`() {
-
         val aftermath = RemoteCommitAftermath.of(commitOk = true)
         assertFalse("上屏成功不得触发停服（决策 59）", aftermath.stopService)
     }
 
     @Test
     fun `上屏成功-清空远程缓冲`() {
-
         val aftermath = RemoteCommitAftermath.of(commitOk = true)
         assertTrue("上屏成功须清空远程缓冲并通知 UI 清大字区", aftermath.clearRemoteBuffer)
     }
@@ -34,14 +32,12 @@ class RemoteCommitAftermathTest {
 
     @Test
     fun `上屏失败-不停服`() {
-
         val aftermath = RemoteCommitAftermath.of(commitOk = false)
         assertFalse("上屏失败不得触发停服", aftermath.stopService)
     }
 
     @Test
     fun `上屏失败-不清缓冲`() {
-
         val aftermath = RemoteCommitAftermath.of(commitOk = false)
         assertFalse("上屏失败须保持远程缓冲（草稿不丢）", aftermath.clearRemoteBuffer)
     }

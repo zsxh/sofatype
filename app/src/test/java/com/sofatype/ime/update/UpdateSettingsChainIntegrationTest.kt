@@ -1,5 +1,7 @@
 package com.sofatype.ime.update
 
+import android.view.KeyEvent
+import com.sofatype.ime.SettingsKeyRouter
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -13,8 +15,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.SocketException
-import android.view.KeyEvent
-import com.sofatype.ime.SettingsKeyRouter
 
 class UpdateSettingsChainIntegrationTest {
 
@@ -51,17 +51,20 @@ class UpdateSettingsChainIntegrationTest {
                             )
                             val requestLine = reader.readLine() ?: return@use
                             val host = readHeaderHost(reader)
-                            while (reader.readLine()?.isNotEmpty() == true) {
-                            }
+                            do {
+                                val headerLine = reader.readLine()
+                            } while (headerLine?.isNotEmpty() == true)
                             val path = requestLine.split(" ").getOrNull(1) ?: "/"
                             val response = handler(path + "|" + host)
                             val output = s.getOutputStream()
                             output.write(
-                                ("HTTP/1.1 ${response.statusLine}\r\n" +
-                                    "Content-Type: ${response.contentType}\r\n" +
-                                    "Content-Length: ${response.body.size}\r\n" +
-                                    "Connection: close\r\n" +
-                                    "\r\n").toByteArray(Charsets.ISO_8859_1),
+                                (
+                                    "HTTP/1.1 ${response.statusLine}\r\n" +
+                                        "Content-Type: ${response.contentType}\r\n" +
+                                        "Content-Length: ${response.body.size}\r\n" +
+                                        "Connection: close\r\n" +
+                                        "\r\n"
+                                    ).toByteArray(Charsets.ISO_8859_1),
                             )
                             output.write(response.body)
                             output.flush()
@@ -142,7 +145,10 @@ class UpdateSettingsChainIntegrationTest {
 
         val apkPayload = ByteArray(512 * 1024) { i -> (i % 251).toByte() }
         val endpoint = serveReleases("v0.3.0", apkPayload)
-        val result = UpdateCheck.check(listOf(UpdateCheckCandidate(url = endpoint)), "0.2.0") { url -> UpdateHttp.fetchText(url) }
+        val result = UpdateCheck.check(
+            listOf(UpdateCheckCandidate(url = endpoint)),
+            "0.2.0"
+        ) { url -> UpdateHttp.fetchText(url) }
         val release = (result as UpdateCheckResult.Newer).release
         assertEquals("v0.3.0", release.tag)
         assertEquals("T91 全链 mock 演示数据。", release.notes)
@@ -180,18 +186,27 @@ class UpdateSettingsChainIntegrationTest {
     @Test
     fun `同版本检查报已是最新`() {
         val endpoint = serveReleases("v0.2.0", ByteArray(1024))
-        val result = UpdateCheck.check(listOf(UpdateCheckCandidate(url = endpoint)), "0.2.0") { url -> UpdateHttp.fetchText(url) }
+        val result = UpdateCheck.check(
+            listOf(UpdateCheckCandidate(url = endpoint)),
+            "0.2.0"
+        ) { url -> UpdateHttp.fetchText(url) }
         assertTrue(result is UpdateCheckResult.UpToDate)
     }
 
     @Test
     fun `检查失败链路传回失败原因与状态码`() {
-        assertEquals(UpdateCheckResult.Failed(UpdateFailureReason.EMPTY_ENDPOINT), UpdateCheck.check(listOf(UpdateCheckCandidate(url = " ")), "0.2.0") { url -> UpdateHttp.fetchText(url) })
+        assertEquals(
+            UpdateCheckResult.Failed(UpdateFailureReason.EMPTY_ENDPOINT),
+            UpdateCheck.check(listOf(UpdateCheckCandidate(url = " ")), "0.2.0") { url -> UpdateHttp.fetchText(url) }
+        )
 
         val apkPayload = ByteArray(1024)
         val endpoint = serveReleases("v0.3.0", apkPayload)
         val brokenEndpoint = endpoint.replace("/releases.json", "/missing.json")
-        val failed = UpdateCheck.check(listOf(UpdateCheckCandidate(url = brokenEndpoint)), "0.2.0") { url -> UpdateHttp.fetchText(url) }
+        val failed = UpdateCheck.check(
+            listOf(UpdateCheckCandidate(url = brokenEndpoint)),
+            "0.2.0"
+        ) { url -> UpdateHttp.fetchText(url) }
         assertTrue(failed is UpdateCheckResult.Failed)
         val failure = failed as UpdateCheckResult.Failed
         assertEquals(UpdateFailureReason.CHECK_HTTP, failure.reason)

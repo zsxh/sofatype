@@ -74,8 +74,11 @@ object HttpRouter {
         request.path == "/" ->
             RouteResult.Respond(textResponse("405 Method Not Allowed", "仅支持 GET"))
         request.path == WS_PATH && request.method == "GET" ->
-            if (WsHandshake.isUpgradeRequest(request.headers)) RouteResult.UpgradeWebSocket
-            else RouteResult.Respond(textResponse("400 Bad Request", "缺少 WebSocket 升级头"))
+            if (WsHandshake.isUpgradeRequest(request.headers)) {
+                RouteResult.UpgradeWebSocket
+            } else {
+                RouteResult.Respond(textResponse("400 Bad Request", "缺少 WebSocket 升级头"))
+            }
         else -> RouteResult.Respond(textResponse("404 Not Found", "未找到资源"))
     }
 

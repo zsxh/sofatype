@@ -40,7 +40,6 @@ class DirectInstallFlowTest {
 
     @Test
     fun `渠道门控与结果判定链保持不变`() {
-
         val channels = File("src/main/java/com/sofatype/ime/update/InstallChannel.kt").readText()
         val outcome = File("src/main/java/com/sofatype/ime/update/UiInstallOutcome.kt").readText()
         assertTrue("InstallChannels 渠道门控须保留（决策 36 分支行为不变）", channels.contains("SESSION_MIN_SDK"))

@@ -47,7 +47,6 @@ class EngineTest {
 
     @Test
     fun `组合态前缀增量命中`() {
-
         val ws = wordsOf(engine(), "keti")
         assertTrue("输入 keti 应增量命中「客厅」，实际：$ws", "客厅" in ws)
     }
@@ -74,7 +73,6 @@ class EngineTest {
 
     @Test
     fun `歧义输入命中两种读音来源`() {
-
         val ws = wordsOf(engine(), "xian")
         assertTrue("应含「先」（xian），实际：$ws", "先" in ws)
         assertTrue("应含「西安」（xi an），实际：$ws", "西安" in ws)
@@ -91,7 +89,6 @@ class EngineTest {
 
     @Test
     fun `同词双读音桶同现时一次查询内去重取最高频次`() {
-
         val syllables = listOf("xi", "xiang", "ang")
         val data = DictData(
             syllables,

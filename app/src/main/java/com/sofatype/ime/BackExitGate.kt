@@ -8,7 +8,6 @@ class BackExitGate(private val windowMs: Long) {
 
     fun onBack(nowMs: Long): Decision {
         if (nowMs < windowUntilMs) {
-
             windowUntilMs = Long.MIN_VALUE
             return Decision.EXIT
         }

@@ -15,19 +15,16 @@ class UiInstallReceiptTest {
 
     @Test
     fun versionCodeUnchangedMeansNotUpdated() {
-
         assertEquals(UiInstallDecision.NOT_UPDATED, UiInstallReceipt.decisionFor(1, 1))
     }
 
     @Test
     fun versionCodeDecreasedMeansNotUpdated() {
-
         assertEquals(UiInstallDecision.NOT_UPDATED, UiInstallReceipt.decisionFor(2, 1))
     }
 
     @Test
     fun invalidBeforeCodeMeansNotUpdated() {
-
         assertEquals(UiInstallDecision.NOT_UPDATED, UiInstallReceipt.decisionFor(0, 5))
         assertEquals(UiInstallDecision.NOT_UPDATED, UiInstallReceipt.decisionFor(-1, 5))
     }

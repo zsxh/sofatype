@@ -37,8 +37,11 @@ class PairingSessionTest {
     )
 
     private fun helloJson(token: String?): String =
-        if (token == null) """{"type":"hello","deviceName":"browser"}"""
-        else """{"type":"hello","token":"$token","deviceName":"browser"}"""
+        if (token == null) {
+            """{"type":"hello","deviceName":"browser"}"""
+        } else {
+            """{"type":"hello","token":"$token","deviceName":"browser"}"""
+        }
 
     @Test
     fun validHelloReturnsConnectedStateWithTvNameAndCharLimit() {
@@ -149,7 +152,6 @@ class PairingSessionTest {
 
     @Test
     fun eventsDoNotContainTokenOrDeviceName() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val events = mutableListOf<String>()
@@ -185,7 +187,6 @@ class PairingSessionTest {
 
     @Test
     fun unpairedConnectionInputIsNotDispatched() {
-
         val store = PairingTokenStore()
         store.issue()
         var callbackCount = 0
@@ -223,7 +224,6 @@ class PairingSessionTest {
 
     @Test
     fun pairedConnectionReplayedHelloIsRejectedWithClose4001() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store)
@@ -236,7 +236,6 @@ class PairingSessionTest {
 
     @Test
     fun helloTokenMustBeJsonString() {
-
         val store = PairingTokenStore()
         store.issue()
         val session = newSession(store)
@@ -248,7 +247,6 @@ class PairingSessionTest {
 
     @Test
     fun businessMessagesNeverAppearInEventLog() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val events = mutableListOf<String>()
@@ -276,7 +274,6 @@ class PairingSessionTest {
 
     @Test
     fun unpairedConnectionCommitIsNotDispatched() {
-
         val store = PairingTokenStore()
         store.issue()
         var callbackCount = 0
@@ -292,7 +289,6 @@ class PairingSessionTest {
 
     @Test
     fun commitPayloadIsClampedToCharLimit() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val received = mutableListOf<String>()
@@ -329,7 +325,6 @@ class PairingSessionTest {
 
     @Test
     fun commitAckFalseSendsCommittedOkFalse() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val sender = RecordingSender()
@@ -346,7 +341,6 @@ class PairingSessionTest {
 
     @Test
     fun commitAckWithoutSenderDoesNotThrow() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         var handled = false
@@ -364,7 +358,6 @@ class PairingSessionTest {
 
     @Test
     fun commitAckFailureReturnIsIgnoredBySession() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store, onCommit = { _, ack -> ack(true) })
@@ -386,7 +379,6 @@ class PairingSessionTest {
 
     @Test
     fun pairedCallbackNotInvokedOnRejectedHello() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         var callbackCount = 0
@@ -410,7 +402,6 @@ class PairingSessionTest {
 
     @Test
     fun pairedCallbackCarriesDeviceTypeAndDeviceKey() {
-
         val store = PairingTokenStore()
         val paired = mutableListOf<Triple<String?, DeviceType, String?>>()
         val session = newSession(
@@ -428,7 +419,6 @@ class PairingSessionTest {
 
     @Test
     fun missingOrUnknownDeviceTypeFallsBackToBrowser() {
-
         val store = PairingTokenStore()
         val types = mutableListOf<DeviceType>()
         var session = newSession(store, onPaired = { _, type, _ -> types.add(type) })
@@ -440,7 +430,6 @@ class PairingSessionTest {
 
     @Test
     fun deviceTypeMustBeJsonStringFallsBackToBrowser() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val types = mutableListOf<DeviceType>()
@@ -452,14 +441,15 @@ class PairingSessionTest {
 
     @Test
     fun blankOrOversizedDeviceKeyTreatedAsAnonymous() {
-
         val store = PairingTokenStore()
         val oversized = "x".repeat(129)
         val paired = mutableListOf<Pair<DeviceType, String?>>()
         var session = newSession(store, onPaired = { _, t, k -> paired.add(t to k) })
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceType":"apple","deviceKey":"  "}""")
         session = newSession(store, onPaired = { _, t, k -> paired.add(t to k) })
-        session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceType":"apple","deviceKey":"$oversized"}""")
+        session.onTextMessage(
+            """{"type":"hello","token":"${store.issue()}","deviceType":"apple","deviceKey":"$oversized"}"""
+        )
         session = newSession(store, onPaired = { _, t, k -> paired.add(t to k) })
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceType":"apple"}""")
         assertEquals(3, paired.size)
@@ -469,7 +459,6 @@ class PairingSessionTest {
 
     @Test
     fun deviceKeyWithinLimitIsAcceptedVerbatim() {
-
         val store = PairingTokenStore()
         val key = "y".repeat(128)
         var received: String? = null
@@ -480,7 +469,6 @@ class PairingSessionTest {
 
     @Test
     fun connectedStateCarriesClientCode() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store, clientCode = { "微信设备 01" })
@@ -493,7 +481,6 @@ class PairingSessionTest {
 
     @Test
     fun stateOmitsClientCodeWhenProviderReturnsNull() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store)
@@ -504,7 +491,6 @@ class PairingSessionTest {
 
     @Test
     fun rejectedStateDoesNotCarryClientCode() {
-
         val store = PairingTokenStore()
         store.issue()
         val session = newSession(store, clientCode = { "微信设备 01" })
@@ -515,7 +501,6 @@ class PairingSessionTest {
 
     @Test
     fun connectedStateEscapesClientCode() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store, clientCode = { """带"引号"代号""" })
@@ -526,13 +511,15 @@ class PairingSessionTest {
 
     @Test
     fun connectionAttachedCallbackReceivesSenderAndCloseHandle() {
-
         val store = PairingTokenStore()
         var attachedSender: WsMessageSender? = null
         var closeCode = 0
         val session = newSession(
             store,
-            onConnectionAttached = { sender, close -> attachedSender = sender; close(PairingSession.CLOSE_REPLACED) },
+            onConnectionAttached = { sender, close ->
+                attachedSender = sender
+                close(PairingSession.CLOSE_REPLACED)
+            },
         )
         session.attachConnection({ _ -> true }) { code -> closeCode = code }
         assertTrue(attachedSender != null)
@@ -541,7 +528,6 @@ class PairingSessionTest {
 
     @Test
     fun sessionClosedCallbackFiresOnlyAfterPaired() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         var closedCount = 0
@@ -556,7 +542,6 @@ class PairingSessionTest {
 
     @Test
     fun connectedStateCarriesRollingPairingUrl() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store, pairingUrl = { "http://10.0.2.15:40000/?token=rolled" })
@@ -567,7 +552,6 @@ class PairingSessionTest {
 
     @Test
     fun rejectedStateDoesNotCarryPairingUrl() {
-
         val store = PairingTokenStore()
         store.issue()
         val session = newSession(store, pairingUrl = { "http://10.0.2.15:40000/?token=rolled" })
@@ -578,7 +562,6 @@ class PairingSessionTest {
 
     @Test
     fun stateOmitsUrlFieldWhenProviderReturnsNull() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val session = newSession(store)
@@ -589,7 +572,6 @@ class PairingSessionTest {
 
     @Test
     fun connectedStateEscapesPairingUrl() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val rawUrl = """http://10.0.2.15:40000/?a="x"&b=y"""
@@ -601,7 +583,6 @@ class PairingSessionTest {
 
     @Test
     fun pairedConnectionDispatchesDisconnectAndKeepsSession() {
-
         val store = PairingTokenStore()
         val token = store.issue()
         val events = mutableListOf<String>()
@@ -616,7 +597,6 @@ class PairingSessionTest {
 
     @Test
     fun unpairedConnectionDisconnectIsSilentlyIgnored() {
-
         val store = PairingTokenStore()
         store.issue()
         val events = mutableListOf<String>()
@@ -629,7 +609,6 @@ class PairingSessionTest {
 
     @Test
     fun directUrlAccessWithoutTokenReturnsGuidePageTriggerState() {
-
         val store = PairingTokenStore()
         store.issue()
         val session = newSession(store, pairingUrl = { "http://10.0.2.15:40000/?token=rolled" })
@@ -647,7 +626,6 @@ class PairingSessionTest {
 
     @Test
     fun tokenLeftOverFromEndedSessionIsRejectedLikeExpired() {
-
         val store = PairingTokenStore()
         val staleToken = store.issue()
         store.clear()
@@ -663,7 +641,6 @@ class PairingSessionTest {
 
     @Test
     fun consumedTokenIsRejectedWhileRolledTokenStillPairs() {
-
         val store = PairingTokenStore()
         val first = store.issue()
         val session = newSession(store)

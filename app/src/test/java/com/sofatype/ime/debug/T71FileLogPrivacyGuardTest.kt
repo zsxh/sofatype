@@ -55,7 +55,6 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `文件日志链零 token 引用`() {
-
         for (name in fileLogChainFiles) {
             val text = mainSource(name)
             assertFalse(
@@ -67,7 +66,6 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `文件日志链零 deviceKey 与序号引用`() {
-
         for (name in fileLogChainFiles) {
             val text = mainSource(name)
             for (banned in clientCodeBannedIdentifiers) {
@@ -101,7 +99,6 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `全部 Timber 调用带显式 TAG`() {
-
         val productionFiles = listOf(
             "SofatypeImeService.kt",
             "SettingsActivity.kt",
@@ -121,7 +118,6 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `现有日志点文案迁移后原样保留`() {
-
         val ime = mainSource("SofatypeImeService.kt")
         assertTrue(ime.contains("Timber.tag(TRACE_TAG).d(message)"))
 
@@ -140,7 +136,6 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `新增日志点接线存在`() {
-
         val controller = mainSource("debug/DebugLogController.kt")
         assertTrue(controller.contains("\"调试日志已开启（档位"))
         assertTrue(controller.contains("\"调试日志已关闭\""))

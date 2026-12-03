@@ -8,7 +8,12 @@ class LogFileFormatterTest {
 
     @Test
     fun `行格式为 logcat 同构口径`() {
-        val line = LogFileFormatter.formatLine("11-14 21:56:58.921", Log.DEBUG, "ImeKeyTrace", "focus a LEFT -> digit_3")
+        val line = LogFileFormatter.formatLine(
+            "11-14 21:56:58.921",
+            Log.DEBUG,
+            "ImeKeyTrace",
+            "focus a LEFT -> digit_3"
+        )
         assertEquals("11-14 21:56:58.921 D/ImeKeyTrace: focus a LEFT -> digit_3", line)
     }
 

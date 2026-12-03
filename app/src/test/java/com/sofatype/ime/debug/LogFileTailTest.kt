@@ -15,7 +15,6 @@ class LogFileTailTest {
 
     @Test
     fun `尾部保留量落在行首对齐不产生半行`() {
-
         val file = tempFile((1..6).joinToString("") { "line-$it\n" })
         val kept = LogFileTail.tailBytesAligned(file, keepBytes = 10)
         val keptText = String(kept, Charsets.UTF_8)
@@ -63,14 +62,12 @@ class LogFileTailTest {
 
     @Test
     fun `切割点恰在行边界时首行不丢弃`() {
-
         val file = tempFile("aaa\nbbb\n")
         assertEquals("bbb\n", String(LogFileTail.tailBytesAligned(file, keepBytes = 4)))
     }
 
     @Test
     fun `窗口内无完整行时保留空`() {
-
         val file = tempFile("abcdefghij")
         assertEquals(0, LogFileTail.tailBytesAligned(file, keepBytes = 4).size)
     }

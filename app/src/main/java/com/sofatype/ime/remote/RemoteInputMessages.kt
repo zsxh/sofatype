@@ -25,13 +25,11 @@ object RemoteInputMessages {
     fun dispatch(fields: Map<String, MinimalJson.Value>): RemoteInputMessage =
         when ((fields[KEY_TYPE] as? MinimalJson.Value.Str)?.value) {
             MSG_INPUT -> {
-
                 val text = fields[KEY_TEXT] as? MinimalJson.Value.Str
                 if (text != null) RemoteInputMessage.Input(text.value) else RemoteInputMessage.Ignore
             }
             MSG_CLEAR -> RemoteInputMessage.Clear
             MSG_COMMIT -> {
-
                 val text = fields[KEY_TEXT] as? MinimalJson.Value.Str
                 if (text != null) RemoteInputMessage.Commit(text.value) else RemoteInputMessage.Ignore
             }

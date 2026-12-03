@@ -18,7 +18,6 @@ class RemoteConnectedIdlePolicyTest {
 
     @Test
     fun `无活动记录恒不退出`() {
-
         assertFalse(policy().shouldExit(Long.MAX_VALUE))
     }
 
@@ -41,7 +40,6 @@ class RemoteConnectedIdlePolicyTest {
 
     @Test
     fun `活动刷新重置窗口-旧窗口满阈值不退出`() {
-
         val p = policy()
         p.onActivity(0L)
         p.onActivity(800L)
@@ -61,7 +59,6 @@ class RemoteConnectedIdlePolicyTest {
 
     @Test
     fun `会话结束后不退出`() {
-
         val p = policy()
         p.onActivity(0L)
         p.onSessionEnded()

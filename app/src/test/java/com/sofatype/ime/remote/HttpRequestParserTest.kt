@@ -90,7 +90,6 @@ class HttpRequestParserTest {
 
     @Test
     fun headAtExactlyLimitStillAccepted() {
-
         val request = parse("GET / HTTP/1.1\r\nX-A: hi\r\n\r\n")
         assertEquals("hi", request?.headers?.get("x-a"))
     }

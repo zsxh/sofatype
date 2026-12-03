@@ -1,9 +1,9 @@
 package com.sofatype.ime.update
 
+import com.sofatype.ime.update.UpdateReleaseParser.ParseException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.sofatype.ime.update.UpdateReleaseParser.ParseException
 
 class UpdateReleaseParserTest {
 
@@ -165,5 +165,4 @@ class UpdateReleaseParserTest {
         } catch (expected: ParseException) {
         }
     }
-
 }

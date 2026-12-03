@@ -19,7 +19,6 @@ class HiddenConfirmWake(
     }
 
     fun wake(): Result {
-
         try {
             requestShowSelf()
             return Result.REQUEST_SHOW_SELF
@@ -37,7 +36,6 @@ class HiddenConfirmWake(
             trace("showWindow 兜底唤起成功（第二层通道）")
             Result.SHOW_WINDOW
         } catch (firmware: LinkageError) {
-
             trace("showWindow 兜底亦失败（${firmware.javaClass.simpleName}）-> 安全降级不崩（第三层）")
             Result.DEGRADED
         }

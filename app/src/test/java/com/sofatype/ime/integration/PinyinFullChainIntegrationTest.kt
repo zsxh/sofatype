@@ -1,5 +1,6 @@
 package com.sofatype.ime.integration
 
+import android.view.KeyEvent
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import com.sofatype.ime.ChineseComposer
@@ -10,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import android.view.KeyEvent
 import java.io.FileNotFoundException
 import java.io.InputStream
 
@@ -129,7 +129,13 @@ class PinyinFullChainIntegrationTest {
         val ic = FakeInputConnection()
         val composer = ChineseComposer { input -> engine.query(input, CANDIDATE_QUERY_LIMIT).map { it.word } }
 
-        for (keyCode in intArrayOf(KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_I, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_O)) {
+        for (keyCode in intArrayOf(
+            KeyEvent.KEYCODE_N,
+            KeyEvent.KEYCODE_I,
+            KeyEvent.KEYCODE_H,
+            KeyEvent.KEYCODE_A,
+            KeyEvent.KEYCODE_O
+        )) {
             pressLetterKey(composer, ic, keyCode)
         }
         assertEquals("nihao", composer.composition)

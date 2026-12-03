@@ -177,7 +177,12 @@ object SymbolsLayout {
         ),
     )
 
-    private fun digitZeroKey(): Key = Key(id = "digit_0", action = KeyAction.Text("0"), label = "0", contentDescription = "0")
+    private fun digitZeroKey(): Key = Key(
+        id = "digit_0",
+        action = KeyAction.Text("0"),
+        label = "0",
+        contentDescription = "0"
+    )
 
     private fun atKey(): Key = Key(id = "at", action = KeyAction.Text("@"), label = "@", contentDescription = "@")
 

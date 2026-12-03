@@ -18,30 +18,54 @@ class T97InteractionFixTest {
 
     @Test
     fun `退格策略_选区最优先`() {
-        assertEquals(BackspacePolicy.Target.SELECTION, BackspacePolicy.resolve(selectionLength = 2, beforeLength = 5, afterLength = 3))
-        assertEquals(BackspacePolicy.Target.SELECTION, BackspacePolicy.resolve(selectionLength = 1, beforeLength = 0, afterLength = 0))
+        assertEquals(
+            BackspacePolicy.Target.SELECTION,
+            BackspacePolicy.resolve(selectionLength = 2, beforeLength = 5, afterLength = 3)
+        )
+        assertEquals(
+            BackspacePolicy.Target.SELECTION,
+            BackspacePolicy.resolve(selectionLength = 1, beforeLength = 0, afterLength = 0)
+        )
     }
 
     @Test
     fun `退格策略_光标前有文本删前字符`() {
-        assertEquals(BackspacePolicy.Target.BEFORE, BackspacePolicy.resolve(selectionLength = 0, beforeLength = 5, afterLength = 0))
-        assertEquals(BackspacePolicy.Target.BEFORE, BackspacePolicy.resolve(selectionLength = 0, beforeLength = 5, afterLength = 3))
+        assertEquals(
+            BackspacePolicy.Target.BEFORE,
+            BackspacePolicy.resolve(selectionLength = 0, beforeLength = 5, afterLength = 0)
+        )
+        assertEquals(
+            BackspacePolicy.Target.BEFORE,
+            BackspacePolicy.resolve(selectionLength = 0, beforeLength = 5, afterLength = 3)
+        )
     }
 
     @Test
     fun `退格策略_光标前为空且后有余文删后字符`() {
-        assertEquals(BackspacePolicy.Target.AFTER, BackspacePolicy.resolve(selectionLength = 0, beforeLength = 0, afterLength = 2))
-        assertEquals(BackspacePolicy.Target.AFTER, BackspacePolicy.resolve(selectionLength = 0, beforeLength = 0, afterLength = 1))
+        assertEquals(
+            BackspacePolicy.Target.AFTER,
+            BackspacePolicy.resolve(selectionLength = 0, beforeLength = 0, afterLength = 2)
+        )
+        assertEquals(
+            BackspacePolicy.Target.AFTER,
+            BackspacePolicy.resolve(selectionLength = 0, beforeLength = 0, afterLength = 1)
+        )
     }
 
     @Test
     fun `退格策略_前后皆空为无操作`() {
-        assertEquals(BackspacePolicy.Target.NONE, BackspacePolicy.resolve(selectionLength = 0, beforeLength = 0, afterLength = 0))
+        assertEquals(
+            BackspacePolicy.Target.NONE,
+            BackspacePolicy.resolve(selectionLength = 0, beforeLength = 0, afterLength = 0)
+        )
     }
 
     @Test
     fun `退格策略_零长度选区不按选区分流`() {
-        assertEquals(BackspacePolicy.Target.BEFORE, BackspacePolicy.resolve(selectionLength = 0, beforeLength = 1, afterLength = 0))
+        assertEquals(
+            BackspacePolicy.Target.BEFORE,
+            BackspacePolicy.resolve(selectionLength = 0, beforeLength = 1, afterLength = 0)
+        )
     }
 
     @Test
@@ -187,6 +211,11 @@ class T97InteractionFixTest {
         val symbolsById = SymbolsLayout.allKeys(SymbolsWidth.FULL_WIDTH).associateBy { it.id }
         assertEquals("返回字母键盘", symbolsById.getValue(SymbolsLayout.BACK_ID).contentDescription)
         assertEquals("进入符号键盘", KeyboardLayout.keyById.getValue(KeyboardLayout.SYMBOLS_ENTRY_KEY_ID).contentDescription)
-        assertNull(KeyboardLayout.outputValue(KeyboardLayout.keyById.getValue(KeyboardLayout.SYMBOLS_ENTRY_KEY_ID), CaseState.LOWER))
+        assertNull(
+            KeyboardLayout.outputValue(
+                KeyboardLayout.keyById.getValue(KeyboardLayout.SYMBOLS_ENTRY_KEY_ID),
+                CaseState.LOWER
+            )
+        )
     }
 }

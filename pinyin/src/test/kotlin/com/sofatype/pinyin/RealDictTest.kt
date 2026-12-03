@@ -38,7 +38,10 @@ class RealDictTest {
         for ((input, expect) in samples) {
             val result = engine.query(input, limit = 100)
             if (expect != null) {
-                assertTrue("输入 $input 应命中「$expect」，实际前 10：${result.take(10).map { it.word }}", expect in result.map { it.word })
+                assertTrue(
+                    "输入 $input 应命中「$expect」，实际前 10：${result.take(10).map { it.word }}",
+                    expect in result.map { it.word }
+                )
             }
         }
 
@@ -184,7 +187,7 @@ class RealDictTest {
                 count++
             }
         }
-        println("查询 ${count} 次，平均 ${"%.3f".format(totalMs / count)} ms，最大 ${"%.3f".format(maxMs)} ms")
+        println("查询 $count 次，平均 ${"%.3f".format(totalMs / count)} ms，最大 ${"%.3f".format(maxMs)} ms")
         assertTrue("单次查询最大耗时 ${"%.3f".format(maxMs)} ms 超出 200 ms", maxMs < 200.0)
     }
 }

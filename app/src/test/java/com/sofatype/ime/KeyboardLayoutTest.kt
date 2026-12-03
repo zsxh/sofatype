@@ -15,7 +15,6 @@ class KeyboardLayoutTest {
     @Test
     fun rowsAreFourWithArtboardStructure() {
         for (rows in listOf(englishRows, chineseRows)) {
-
             assertEquals(4, rows.size)
             for (row in rows) {
                 assertEquals("每行应有 2 个列间隔", 2, row.cells.count { it is Cell.Spacer })
@@ -29,7 +28,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun chineseAndEnglishRowsDifferOnlyInRow1HeadKey() {
-
         val cnRow1 = chineseRows[0].cells.filterIsInstance<Cell.KeyCell>().map { it.key }
         val enRow1 = englishRows[0].cells.filterIsInstance<Cell.KeyCell>().map { it.key }
         assertEquals("中文态行 1 头键 = 分词", "segment", cnRow1[cnRow1.size - 2].id)
@@ -47,7 +45,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun segmentKeyModel() {
-
         val segment = KeyboardLayout.segmentKey
         assertEquals("segment", segment.id)
         assertEquals(KeyAction.Segment, segment.action)
@@ -62,7 +59,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun lowercaseLettersCompleteAndInArtboardOrder() {
-
         val letters = keys.mapNotNull { key ->
             val text = (key.action as? KeyAction.Text)?.value
             if (text != null && text.length == 1 && text[0] in 'a'..'z') text[0] else null
@@ -72,8 +68,13 @@ class KeyboardLayoutTest {
 
     @Test
     fun numberColumnMatchesArtboard() {
-
-        val firstCells = englishRows.map { row -> (row.cells.take(3).filterIsInstance<Cell.KeyCell>().map { it.key.label }) }
+        val firstCells = englishRows.map { row ->
+            (
+                row.cells.take(
+                    3
+                ).filterIsInstance<Cell.KeyCell>().map { it.key.label }
+                )
+        }
         assertEquals(listOf("1", "2", "3"), firstCells[0])
         assertEquals(listOf("4", "5", "6"), firstCells[1])
         assertEquals(listOf("7", "8", "9"), firstCells[2])
@@ -82,7 +83,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun letterZoneRowFourHasCursorKeys() {
-
         val row4 = englishRows[3].cells.filterIsInstance<Cell.KeyCell>().map { it.key }
         val zone = row4.drop(3).dropLast(1)
         assertEquals(listOf("v", "w", "x", "y", "z"), zone.take(5).map { it.label })
@@ -92,8 +92,11 @@ class KeyboardLayoutTest {
 
     @Test
     fun functionKeysComplete() {
-
-        val expected = setOf("shift", "segment", "hide", "lang", "backspace", "symbols", "space", "done", "cursor_left", "cursor_right")
+        val expected =
+            setOf(
+                "shift", "segment", "hide", "lang", "backspace", "symbols",
+                "space", "done", "cursor_left", "cursor_right",
+            )
         assertTrue("功能键缺失：${expected - ids.toSet()}", ids.containsAll(expected))
     }
 
@@ -104,7 +107,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun hideKeyIsSoleActiveActionInT5() {
-
         val hide = keys.first { it.id == "hide" }
         assertEquals(KeyAction.HideSelf, hide.action)
         assertEquals("下屏键无障碍标注（设计稿 aria-label）", "下屏，收起键盘", hide.contentDescription)
@@ -125,7 +127,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun doneKeyIsAccentOverlayOutsideRows() {
-
         val done = KeyboardLayout.doneKey
         assertEquals("done", done.id)
         assertEquals(KeyVariant.ACCENT, done.variant)
@@ -136,7 +137,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun functionVariantKeysUseSmallTextSize() {
-
         val smallTextIds = setOf("shift", "segment", "hide", "backspace", "space", "dot_com")
         for (key in keys) {
             if (key.id in smallTextIds) {
@@ -155,7 +155,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun dotComKeyUsesFunctionStyle() {
-
         val dotCom = keys.first { it.id == "dot_com" }
         assertEquals(KeyVariant.FUNCTION, dotCom.variant)
         assertEquals(KeyTextSize.SMALL, dotCom.textSize)
@@ -164,7 +163,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun iconKeysAllHaveAccessibilityLabels() {
-
         val iconKeys = keys.filter { it.icon != null }
         assertTrue("图标键不应为空", iconKeys.isNotEmpty())
         for (key in iconKeys) {
@@ -174,7 +172,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun letterKeyIdsCoverExactly26Letters() {
-
         assertEquals(
             (('a'..'z').map { it.toString() }).toSet(),
             KeyboardLayout.letterKeyIds,
@@ -187,14 +184,26 @@ class KeyboardLayoutTest {
 
         for (id in listOf("a", "h", "z")) {
             val key = byId.getValue(id)
-            assertEquals("中文态键面恒大写 $id", id.uppercase(), KeyboardLayout.displayLabel(key, chineseMode = true, upperCase = false))
-            assertEquals("中文态键面恒大写 $id", id.uppercase(), KeyboardLayout.displayLabel(key, chineseMode = true, upperCase = true))
+            assertEquals(
+                "中文态键面恒大写 $id",
+                id.uppercase(),
+                KeyboardLayout.displayLabel(key, chineseMode = true, upperCase = false)
+            )
+            assertEquals(
+                "中文态键面恒大写 $id",
+                id.uppercase(),
+                KeyboardLayout.displayLabel(key, chineseMode = true, upperCase = true)
+            )
         }
 
         for (id in listOf("a", "h", "z")) {
             val key = byId.getValue(id)
             assertEquals("英文小写态键面 $id", id, KeyboardLayout.displayLabel(key, chineseMode = false, upperCase = false))
-            assertEquals("英文大写态键面 $id", id.uppercase(), KeyboardLayout.displayLabel(key, chineseMode = false, upperCase = true))
+            assertEquals(
+                "英文大写态键面 $id",
+                id.uppercase(),
+                KeyboardLayout.displayLabel(key, chineseMode = false, upperCase = true)
+            )
         }
 
         for (chinese in listOf(true, false)) {
@@ -210,7 +219,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun outputFollowsCaseStateInEnglishMode() {
-
         val byId = KeyboardLayout.keyById
         assertEquals("a", KeyboardLayout.outputValue(byId.getValue("a"), CaseState.LOWER))
         assertEquals("H", KeyboardLayout.outputValue(byId.getValue("h"), CaseState.UPPER))
@@ -225,14 +233,12 @@ class KeyboardLayoutTest {
 
     @Test
     fun shiftContentDescriptionMatchesPrdWording() {
-
         assertEquals("上档切换，当前小写", KeyboardLayout.shiftContentDescription(CaseState.LOWER))
         assertEquals("上档切换，当前大写", KeyboardLayout.shiftContentDescription(CaseState.UPPER))
     }
 
     @Test
     fun langStateKeyHasSchemeCOptionsAndStateDescription() {
-
         val lang = KeyboardLayout.keyById.getValue("lang")
         assertEquals("中" to "英", lang.stateOptions)
         assertEquals("中英文切换", lang.contentDescription)
@@ -257,7 +263,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun columnRhythmMatchesArtboard() {
-
         for (rows in listOf(englishRows, chineseRows)) {
             val row1 = cellOriginPxs(rows[0])
             assertEquals("字母列原点（屏 424）", 376, row1[4])
@@ -277,7 +282,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun letterIdForKeyCodeMapsKeycodeAThruZ() {
-
         assertEquals("a", KeyboardLayout.letterIdForKeyCode(29))
         assertEquals("e", KeyboardLayout.letterIdForKeyCode(33))
         assertEquals("k", KeyboardLayout.letterIdForKeyCode(39))
@@ -287,7 +291,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun letterIdForKeyCodeRejectsNonLetterCodes() {
-
         assertNull(KeyboardLayout.letterIdForKeyCode(28))
         assertNull(KeyboardLayout.letterIdForKeyCode(55))
         assertNull(KeyboardLayout.letterIdForKeyCode(7))
@@ -298,7 +301,6 @@ class KeyboardLayoutTest {
 
     @Test
     fun letterIdForKeyCodeIdsAreAllRealLetterKeys() {
-
         for (keyCode in 29..54) {
             val id = KeyboardLayout.letterIdForKeyCode(keyCode)
             assertTrue("id=$id 应在键位模型中", KeyboardLayout.keyById.containsKey(id))

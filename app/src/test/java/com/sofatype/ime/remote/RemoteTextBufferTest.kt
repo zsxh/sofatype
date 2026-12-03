@@ -43,7 +43,6 @@ class RemoteTextBufferTest {
 
     @Test
     fun clampCountsSupplementaryPairAsOneCodePoint() {
-
         val emoji = "😀"
         assertEquals(2, emoji.length)
         assertEquals(1, codePoints(emoji))
@@ -54,7 +53,6 @@ class RemoteTextBufferTest {
 
     @Test
     fun clampNeverSplitsSurrogatePairAtBoundary() {
-
         val clamped = RemoteTextBuffer.clamp("a😀b", 1)
         assertEquals("a", clamped)
         val clamped2 = RemoteTextBuffer.clamp("a😀b", 2)
@@ -69,7 +67,6 @@ class RemoteTextBufferTest {
 
     @Test
     fun setClampsOverLimitInputDefensively() {
-
         val buffer = RemoteTextBuffer(charLimit = 5)
         val stored = buffer.set("abcdefgh")
         assertEquals("abcde", stored)

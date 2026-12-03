@@ -11,7 +11,6 @@ class T80DigitMixedInputTest {
 
     @Test
     fun `数字键码全表映射digit_0到digit_9`() {
-
         assertEquals("digit_0", KeyboardLayout.digitIdForKeyCode(7))
         assertEquals("digit_1", KeyboardLayout.digitIdForKeyCode(8))
         assertEquals("digit_2", KeyboardLayout.digitIdForKeyCode(9))
@@ -36,7 +35,6 @@ class T80DigitMixedInputTest {
 
     @Test
     fun `数字键码映射与字母映射互不重叠`() {
-
         for (keyCode in 0..127) {
             val letter = KeyboardLayout.letterIdForKeyCode(keyCode)
             val digit = KeyboardLayout.digitIdForKeyCode(keyCode)
@@ -65,7 +63,6 @@ class T80DigitMixedInputTest {
 
     @Test
     fun `组合态数字直出前序_组合串原样上屏并复位`() {
-
         val composer = ChineseComposer { input -> if (input == "ni") listOf("你") else emptyList() }
         composer.appendLetter('n')
         composer.appendLetter('i')
@@ -91,7 +88,6 @@ class T80DigitMixedInputTest {
 
     @Test
     fun `execute直出分支中文组合态先终结再直出且候选栏同步清空`() {
-
         val commitIdx = service.indexOf("commitText(KeyboardLayout.outputValue(key, caseState))")
         assertTrue("直出分支 commitText 存在", commitIdx >= 0)
         val branchStart = service.lastIndexOf("} else {", commitIdx)
@@ -100,7 +96,8 @@ class T80DigitMixedInputTest {
         val commitInBranch = service.indexOf("commitText(", refreshIdx)
         assertTrue(
             "直出分支须先 finishComposition 再 refreshCandidatesBar 再 commitText（终结后候选栏同步清空）",
-            finishIdx > branchStart && refreshIdx > finishIdx && commitInBranch > refreshIdx && commitInBranch <= commitIdx,
+            finishIdx > branchStart && refreshIdx > finishIdx &&
+                commitInBranch > refreshIdx && commitInBranch <= commitIdx,
         )
 
         val guard = service.substring(branchStart, finishIdx)
@@ -147,12 +144,14 @@ class T80DigitMixedInputTest {
         assertTrue("UP 消费守卫存在", guardStart >= 0 && guardStart < condIdx)
         val cond = upBody.substring(guardStart, condIdx)
         assertTrue("UP 消费须含字母键码同款条件（T45 同款守卫）", cond.contains("KeyboardLayout.letterIdForKeyCode(keyCode) != null"))
-        assertTrue("UP 消费须含显示态门控（隐藏态透传）", upBody.substring(condIdx, upBody.indexOf("return true", condIdx)).contains("isInputViewShown()"))
+        assertTrue(
+            "UP 消费须含显示态门控（隐藏态透传）",
+            upBody.substring(condIdx, upBody.indexOf("return true", condIdx)).contains("isInputViewShown()")
+        )
     }
 
     @Test
     fun `T48删除分支与空格键码口径零回归`() {
-
         val delIdx = service.indexOf("if (keyCode == KeyEvent.KEYCODE_DEL)")
         assertTrue("T48 DEL 分支保留", delIdx >= 0)
         val delBody = service.substring(delIdx, service.indexOf("return super.onKeyDown", delIdx))

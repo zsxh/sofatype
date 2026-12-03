@@ -37,7 +37,6 @@ class RemoteBackPolicyTest {
 
     @Test
     fun `运行中未连接-隐藏态仍完整清理退出`() {
-
         val action = RemoteBackPolicy.resolve(
             serviceRunning = true,
             pairedSessionActive = false,
@@ -58,7 +57,6 @@ class RemoteBackPolicyTest {
 
     @Test
     fun `运行中已连接-隐藏态归键盘态分支透传宿主`() {
-
         val action = RemoteBackPolicy.resolve(
             serviceRunning = true,
             pairedSessionActive = true,

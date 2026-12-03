@@ -36,7 +36,6 @@ class PairingSession(
     }
 
     override fun onSessionClosed() {
-
         if (paired) onPairedSessionClosed()
     }
 
@@ -44,7 +43,6 @@ class PairingSession(
         val fields = try {
             MinimalJson.parseTopLevelObjectTyped(text)
         } catch (_: MinimalJson.JsonParseException) {
-
             if (paired) {
                 logEvent("业务消息忽略：不是合法 JSON 对象")
                 return WsReply.None
@@ -54,7 +52,6 @@ class PairingSession(
         }
         val type = (fields[KEY_TYPE] as? MinimalJson.Value.Str)?.value
         if (type == MSG_HELLO) {
-
             return if (tokens.consume((fields[KEY_TOKEN] as? MinimalJson.Value.Str)?.value)) {
                 paired = true
                 logEvent("配对成功：token 已消费失效")
@@ -69,7 +66,6 @@ class PairingSession(
             }
         }
         if (!paired) {
-
             return WsReply.None
         }
         return when (val message = RemoteInputMessages.dispatch(fields)) {
@@ -82,14 +78,12 @@ class PairingSession(
                 WsReply.None
             }
             is RemoteInputMessage.Commit -> {
-
                 logEvent("收到上屏指令，写入电视输入框")
                 onCommit(RemoteTextBuffer.clamp(message.text, charLimit), ::ackCommit)
                 WsReply.None
             }
             RemoteInputMessage.Ignore -> WsReply.None
             RemoteInputMessage.Disconnect -> {
-
                 logEvent("收到手机端断连通知（disconnect）")
                 WsReply.None
             }

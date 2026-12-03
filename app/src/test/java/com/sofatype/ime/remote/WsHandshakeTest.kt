@@ -10,7 +10,6 @@ class WsHandshakeTest {
 
     @Test
     fun acceptKeyMatchesRfc6455Example() {
-
         assertEquals("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=", WsHandshake.acceptKey("dGhlIHNhbXBsZSBub25jZQ=="))
     }
 

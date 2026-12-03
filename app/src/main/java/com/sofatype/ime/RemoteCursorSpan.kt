@@ -24,7 +24,6 @@ class RemoteCursorSpan(
         end: Int,
         fm: Paint.FontMetricsInt?,
     ): Int {
-
         return widthPx
     }
 
@@ -41,6 +40,14 @@ class RemoteCursorSpan(
     ) {
         val cursorTop = RemoteCursorGeometry.centeredTop(top, bottom, heightPx)
         paint.color = color
-        canvas.drawRoundRect(x, cursorTop.toFloat(), x + widthPx, (cursorTop + heightPx).toFloat(), radiusPx, radiusPx, paint)
+        canvas.drawRoundRect(
+            x,
+            cursorTop.toFloat(),
+            x + widthPx,
+            (cursorTop + heightPx).toFloat(),
+            radiusPx,
+            radiusPx,
+            paint
+        )
     }
 }

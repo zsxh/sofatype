@@ -2,8 +2,8 @@ package com.sofatype.ime
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import java.io.File
 import org.junit.Test
+import java.io.File
 
 class AccessibilityLabelsTest {
 
@@ -18,7 +18,6 @@ class AccessibilityLabelsTest {
 
     @Test
     fun `符号键盘全角半角两态全部键位有无障碍标注`() {
-
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             val keys = (0..SymbolsLayout.MAX_WINDOW_OFFSET).flatMap { offset -> SymbolsLayout.allKeys(width, offset) }
             assertTrue("符号键盘键位不应为空（$width）", keys.isNotEmpty())
@@ -62,10 +61,8 @@ class AccessibilityLabelsTest {
 
     @Test
     fun `跨屏按钮标注文案锁定`() {
-
         assertEquals("进入远程输入模式", RemoteUiText.GUIDE_BUTTON_DESCRIPTION)
         assertEquals("退出远程模式", RemoteUiText.EXIT_BUTTON_DESCRIPTION)
-
     }
 
     @Test

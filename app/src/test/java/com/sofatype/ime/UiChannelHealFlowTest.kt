@@ -37,7 +37,9 @@ class UiChannelHealFlowTest {
         assertTrue("恢复分支 restoreUiChannelDecision 定义须存在", text.contains("private fun restoreUiChannelDecision("))
         assertTrue(
             "恢复分支须一次性消费 pending 终态（防二次应用）",
-            Regex("restoreUiChannelDecision\\(decision: UiInstallDecision\\)[\\s\\S]*?pendingUiChannelDecision = null").containsMatchIn(text),
+            Regex(
+                "restoreUiChannelDecision\\(decision: UiInstallDecision\\)[\\s\\S]*?pendingUiChannelDecision = null"
+            ).containsMatchIn(text),
         )
     }
 

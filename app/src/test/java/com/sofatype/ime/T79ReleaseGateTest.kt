@@ -33,7 +33,6 @@ class T79ReleaseGateTest {
 
     @Test
     fun `debug专属走查通道门控保持不动`() {
-
         assertEquals(
             "Manager 内 BuildConfig.DEBUG 兜底须恰为 2 处（两个 debug 走查通道）",
             2,

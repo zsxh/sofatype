@@ -28,7 +28,6 @@ class RemoteTextScrollTargetTest {
 
     @Test
     fun `视口高度非法返回零`() {
-
         assertEquals(0, RemoteTextScrollTarget.bottomOffset(contentHeightPx = 900, viewportHeightPx = 0))
         assertEquals(0, RemoteTextScrollTarget.bottomOffset(contentHeightPx = 900, viewportHeightPx = -1))
     }

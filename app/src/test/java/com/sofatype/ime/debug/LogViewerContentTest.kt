@@ -44,7 +44,6 @@ class LogViewerContentTest {
 
     @Test
     fun `超上限只保留最新尾部并前置说明行`() {
-
         val content = (1..10).joinToString("") { "row-%05d\n".format(it) }
         val data = LogViewerContent.read(tempFile(content), tailCapBytes = 30)
         assertTrue(data.truncated)

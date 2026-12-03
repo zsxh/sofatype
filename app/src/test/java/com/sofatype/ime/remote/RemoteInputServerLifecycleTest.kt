@@ -63,7 +63,10 @@ class RemoteInputServerLifecycleTest {
     fun startBindsEphemeralPortAndReportsIt() {
         val server = newServer()
         val result = server.start()
-        assertTrue("应启动成功：${(result as? RemoteInputServer.StartResult.Started)?.port}", result is RemoteInputServer.StartResult.Started)
+        assertTrue(
+            "应启动成功：${(result as? RemoteInputServer.StartResult.Started)?.port}",
+            result is RemoteInputServer.StartResult.Started
+        )
         val port = (result as RemoteInputServer.StartResult.Started).port
         assertTrue("端口应为系统分配的可用端口（>0）", port > 0)
         assertEquals(port, server.port)
@@ -94,7 +97,6 @@ class RemoteInputServerLifecycleTest {
             Socket(loopback, port).use { it.getOutputStream().write(1) }
             throw AssertionError("停止后端口应拒绝连接")
         } catch (_: Exception) {
-
         }
     }
 
@@ -119,7 +121,6 @@ class RemoteInputServerLifecycleTest {
 
     @Test
     fun bindingTakenPortReportsFailure() {
-
         val blocker = ServerSocket()
         blocker.bind(java.net.InetSocketAddress(loopback, 0))
         val taken = blocker.localPort
@@ -133,7 +134,6 @@ class RemoteInputServerLifecycleTest {
 
     @Test
     fun bindingTakenPortFlagsPortInUse() {
-
         val blocker = ServerSocket()
         blocker.bind(java.net.InetSocketAddress(loopback, 0))
         val taken = blocker.localPort
@@ -149,7 +149,6 @@ class RemoteInputServerLifecycleTest {
 
     @Test
     fun immediateRebindOfSamePortSucceedsAfterConnectionTeardown() {
-
         val firstServer = newServer()
         val port = (firstServer.start() as RemoteInputServer.StartResult.Started).port
         assertEquals("HTTP/1.1 200 OK", httpGet(port).lineSequence().first())
@@ -303,12 +302,14 @@ class RemoteInputServerLifecycleTest {
 
         fun handshake(): String {
             output.write(
-                ("GET /ws HTTP/1.1\r\n" +
-                    "Host: t\r\n" +
-                    "Upgrade: websocket\r\n" +
-                    "Connection: Upgrade\r\n" +
-                    "Sec-WebSocket-Key: $key\r\n" +
-                    "Sec-WebSocket-Version: 13\r\n\r\n").toByteArray(StandardCharsets.US_ASCII),
+                (
+                    "GET /ws HTTP/1.1\r\n" +
+                        "Host: t\r\n" +
+                        "Upgrade: websocket\r\n" +
+                        "Connection: Upgrade\r\n" +
+                        "Sec-WebSocket-Key: $key\r\n" +
+                        "Sec-WebSocket-Version: 13\r\n\r\n"
+                    ).toByteArray(StandardCharsets.US_ASCII),
             )
             output.flush()
             val head = StringBuilder()

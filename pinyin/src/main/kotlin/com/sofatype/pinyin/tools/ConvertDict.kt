@@ -3,7 +3,6 @@ package com.sofatype.pinyin.tools
 import com.sofatype.pinyin.DictFormat
 import com.sofatype.pinyin.topFreqSubset
 import java.io.File
-import java.io.InputStreamReader
 import java.nio.charset.Charset
 
 fun main(args: Array<String>) {
@@ -29,7 +28,7 @@ fun main(args: Array<String>) {
     println("[convertDict] 音节数：${stats.syllableCount}")
     println("[convertDict] 词数（去重后）：${stats.wordCount}")
     println("[convertDict] 产物：${output.absolutePath}（${output.length()} 字节）")
-    println("[convertDict] 耗时：${elapsed} ms")
+    println("[convertDict] 耗时：$elapsed ms")
 
     if (args.size == 4) {
         val subsetOutput = File(args[2])

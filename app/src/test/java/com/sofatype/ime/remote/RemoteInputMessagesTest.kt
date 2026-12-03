@@ -51,7 +51,6 @@ class RemoteInputMessagesTest {
 
     @Test
     fun parsesCommitMessageWithEmptyText() {
-
         assertEquals(RemoteInputMessage.Commit(""), RemoteInputMessages.parse("""{"type":"commit","text":""}"""))
     }
 
@@ -91,7 +90,6 @@ class RemoteInputMessagesTest {
 
     @Test
     fun inputWithNonStringTextFieldIsIgnored() {
-
         assertEquals(RemoteInputMessage.Ignore, RemoteInputMessages.parse("""{"type":"input","text":123}"""))
         assertEquals(RemoteInputMessage.Ignore, RemoteInputMessages.parse("""{"type":"input","text":true}"""))
         assertEquals(RemoteInputMessage.Ignore, RemoteInputMessages.parse("""{"type":"input","text":null}"""))
@@ -99,7 +97,6 @@ class RemoteInputMessagesTest {
 
     @Test
     fun typedFieldDispatchMatchesParseFromString() {
-
         for (json in listOf(
             """{"type":"input","text":"同步"}""",
             """{"type":"commit","text":"上屏内容"}""",
@@ -118,7 +115,6 @@ class RemoteInputMessagesTest {
 
     @Test
     fun parsesDisconnectMessageWithoutReason() {
-
         assertEquals(RemoteInputMessage.Disconnect, RemoteInputMessages.parse("""{"type":"disconnect"}"""))
     }
 }

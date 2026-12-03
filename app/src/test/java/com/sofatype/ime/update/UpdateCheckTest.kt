@@ -181,6 +181,4 @@ class UpdateCheckTest {
         ) { _ -> validAtom }
         assertTrue(result is Newer)
     }
-
 }
-

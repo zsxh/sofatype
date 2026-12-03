@@ -62,7 +62,6 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `确认键隐藏态消费并唤起键盘`() {
-
         val gateIdx = service.indexOf("!confirmWakeSessionActive()")
         assertTrue("确认键分支须含无会话门控（T88：confirmWakeSessionActive）", gateIdx >= 0)
         val hiddenTraceIdx = service.indexOf("swallowed（输入窗隐藏态）")
@@ -86,7 +85,6 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `会话活跃判定为双框架信号`() {
-
         val funIdx = service.indexOf("private fun confirmWakeSessionActive()")
         assertTrue("confirmWakeSessionActive 判定函数存在", funIdx >= 0)
         val body = service.substring(funIdx, service.indexOf("private fun", funIdx + 10))
@@ -106,7 +104,6 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `确认键隐藏态无会话透传宿主且先于唤起分支`() {
-
         val confirmIdx = service.indexOf("if (keyCode.isConfirmKey())")
         assertTrue("确认键分支存在", confirmIdx >= 0)
         val gateIdx = service.indexOf("if (!isInputViewShown() && !confirmWakeSessionActive())", confirmIdx)
@@ -123,7 +120,6 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `确认键无会话UP对称透传宿主`() {
-
         val keyUpIdx = service.indexOf("override fun onKeyUp")
         assertTrue("onKeyUp 存在", keyUpIdx >= 0)
         val confirmUpIdx = service.indexOf("keyCode.isConfirmKey()", keyUpIdx)
@@ -138,7 +134,6 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `打字键码隐藏态透传（T45 与 T48 分支保留显示态门控）`() {
-
         val delIdx = service.indexOf("if (keyCode == KeyEvent.KEYCODE_DEL)")
         assertTrue("DEL 分支存在", delIdx >= 0)
         val delBody = service.substring(delIdx, service.indexOf("return super.onKeyDown", delIdx))

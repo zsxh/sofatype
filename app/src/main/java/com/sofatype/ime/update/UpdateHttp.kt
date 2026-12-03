@@ -81,7 +81,8 @@ object UpdateHttp {
         } catch (e: IOException) {
             dest.delete()
             throw HttpException(
-                reason = if (e.isNetworkShape) UpdateFailureReason.DOWNLOAD_NETWORK else UpdateFailureReason.DOWNLOAD_IO,
+                reason =
+                    if (e.isNetworkShape) UpdateFailureReason.DOWNLOAD_NETWORK else UpdateFailureReason.DOWNLOAD_IO,
                 httpStatus = null,
                 message = e.message ?: "下载失败",
             )
