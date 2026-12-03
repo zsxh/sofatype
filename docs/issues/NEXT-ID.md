@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 下一个可用编号 | **T106** |
-| 最后已用编号 | T105（2026-11-24 取号：Release 资产签名发布 + 应用内更新链修复 + 真机迁章，户主会话拍板） |
-| 最近更新 | 2026-11-24（T105 取号：发布章建章入 local/、CI Secrets 签名、缺 Secrets 发布失败、资产名去 unsigned、真机一次性迁章；下一编号 T106） |
+| 下一个可用编号 | **T107** |
+| 最后已用编号 | T106（2026-12-03 取号：静态检查门禁 Android lint 进 CI + detekt 双模块接入，户主会话拍板） |
+| 最近更新 | 2026-12-03（T106 取号：`:app:lintDebug` 进 CI、TV uses-feature 两处 manifest 修复、NewApi 报点精确抑制、detekt 1.23.8 + detekt-formatting 双模块 baseline 只拦新增、lintRelease 不进 CI；下一编号 T107） |
 
 ## 取号规则
 
