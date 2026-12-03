@@ -31,12 +31,4 @@
     <!-- T107 · IconMissingDensityFolder 全项放行：TV 无多密度图标诉求，图标资源单密度交付。 -->
     <issue id="IconMissingDensityFolder" severity="ignore" />
 
-    <!-- T108 · GradleDependency 路径限定放行（app/build.gradle.kts）：
-         uiautomator 2.4.1 需 Kotlin 2.1.x 元数据，本仓 Kotlin 1.9.24 元数据读取上限 2.0，
-         升级随 Kotlin 工具链批次拍板。
-         副作用：该文件内其他依赖的未来升级提示同被压住，Kotlin 工具链升级时须回头收紧本条。 -->
-    <issue id="GradleDependency">
-        <ignore path="build.gradle.kts" />
-    </issue>
-
 </lint>

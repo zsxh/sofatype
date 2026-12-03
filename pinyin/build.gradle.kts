@@ -33,7 +33,7 @@ sourceSets {
 detekt {
     baseline = file("config/detekt/baseline.xml")
     buildUponDefaultConfig = true
-    config = files(rootDir.resolve("config/detekt/detekt.yml"))
+    config.setFrom(files(rootDir.resolve("config/detekt/detekt.yml")))
 }
 
 dependencies {

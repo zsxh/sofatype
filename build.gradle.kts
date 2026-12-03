@@ -4,9 +4,9 @@ import org.gradle.api.attributes.java.TargetJvmEnvironment
 
 plugins {
     id("com.android.application") version "8.2.2" apply false
-    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+    id("org.jetbrains.kotlin.android") version "2.3.21" apply false
     // T9：拼音引擎独立模块为纯 Kotlin JVM 模块，与 android 模块共用同一 Kotlin 版本
-    id("org.jetbrains.kotlin.jvm") version "1.9.24" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.3.21" apply false
     id("app.cash.paparazzi") version "1.3.3" apply false
     id("me.champeau.jmh") version "0.7.3" apply false
     // T106：detekt 静态检查（1.23.8；2.0.x 需 AGP≥8.8.2，本仓 AGP 8.2.2 不满足）

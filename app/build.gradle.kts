@@ -72,10 +72,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     sourceSets {
         // T9（PRD 决策 28）：拼音词库 SPD1 转换产物入包 —— pinyin 模块的
         // assets/dict/pinyin_dict.bin 以 APK assets 形式内置（原始源文件不入库）。
@@ -83,6 +79,13 @@ android {
         getByName("main") {
             assets.srcDir(rootDir.resolve("pinyin/assets"))
         }
+    }
+}
+
+// T109（KGP 2.3）：kotlinOptions DSL 移除，jvmTarget 迁 compilerOptions（与 pinyin 模块同形）
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
@@ -101,7 +104,7 @@ tasks.matching { it.name == "mergeDebugAssets" || it.name == "mergeReleaseAssets
 detekt {
     baseline = file("config/detekt/baseline.xml")
     buildUponDefaultConfig = true
-    config = files(rootDir.resolve("config/detekt/detekt.yml"))
+    config.setFrom(files(rootDir.resolve("config/detekt/detekt.yml")))
 }
 
 dependencies {
@@ -119,7 +122,7 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test:rules:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.4.1")
     // T106：detekt formatting 规则集（仅 detekt 分析进程使用，不进产品依赖）
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
 }
