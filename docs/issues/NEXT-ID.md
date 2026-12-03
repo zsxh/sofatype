@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 下一个可用编号 | **T108** |
-| 最后已用编号 | T107（2026-12-03 取号：静态检查存量治理 lint warnings + detekt baseline 收缩，户主会话拍板） |
-| 最近更新 | 2026-12-03（T107 取号：lint 存量 60 条分诊治理 + detekt 存量 601 条格式类自动修/复杂度类渐进收缩，分诊口径待户主拍板；下一编号 T108） |
+| 下一个可用编号 | **T109** |
+| 最后已用编号 | T108（2026-12-03 取号：lint 终态余量治理 StaticFieldLeak 修复 + GradleDependency 处置，户主会话拍板） |
+| 最近更新 | 2026-12-03（T108 取号：RemoteInputServerManager 静态态去 Context 化（改存 ConnectivityManager，受阻回退 @Suppress 留痕）+ GradleDependency 5 条处置拍板点；下一编号 T109） |
 
 ## 取号规则
 
