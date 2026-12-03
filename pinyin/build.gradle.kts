@@ -29,8 +29,11 @@ sourceSets {
 }
 
 // T106：baseline 入库（首跑生成），存量放行、新增必拦
+// T107（拍板 1）：detekt config 增量禁用 MagicNumber，其余沿用默认配置
 detekt {
     baseline = file("config/detekt/baseline.xml")
+    buildUponDefaultConfig = true
+    config = files(rootDir.resolve("config/detekt/detekt.yml"))
 }
 
 dependencies {

@@ -2,93 +2,24 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("dongzhiyiqing", limit = 3)</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("qingtuan", limit = 5)</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("weichengnianren", limit = 3)</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("全拼 dongzhiyiqing 应命中 THUOCL 长尾热词「动之以情」（前 3 位）", engine.query("dongzhiyiqing", limit = 3).map { it.word }.contains("动之以情"))</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("全拼 qingtuan 应命中 THUOCL 热词「青团」（前 5 位）", engine.query("qingtuan", limit = 5).map { it.word }.contains("青团"))</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("全拼 weichengnianren 应命中 THUOCL 长尾热词「未成年人」（前 3 位）", engine.query("weichengnianren", limit = 3).map { it.word }.contains("未成年人"))</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("动之以情")</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("未成年人")</ID>
-    <ID>ArgumentListWrapping:DictHotRealDictTest.kt$DictHotRealDictTest$("青团")</ID>
-    <ID>ArgumentListWrapping:PinyinEngine.kt$PinyinEngine$(compareByDescending&lt;Map.Entry&lt;Int, Pair&lt;Double, Int&gt;&gt;&gt; { it.value.first }.thenBy { it.value.second })</ID>
-    <ID>ArgumentListWrapping:RealDictTest.kt$RealDictTest$("输入 $input 应命中「$expect」，实际前 10：${result.take(10).map { it.word }}", expect in result.map { it.word })</ID>
-    <ID>ArgumentListWrapping:RealDictTest.kt$RealDictTest$(10)</ID>
     <ID>ComplexCondition:PinyinEngine.kt$PinyinEngine$prev == null || entry.freq &gt; prev.first || (entry.freq == prev.first &amp;&amp; entryIndex &lt; prev.second)</ID>
     <ID>ComplexCondition:PinyinEngine.kt$PinyinEngine$syl.length &gt;= 2 &amp;&amp; isRetroflexInitial(syl) &amp;&amp; len - p &gt;= 2 &amp;&amp; input.regionMatches(p, syl, 0, 2)</ID>
     <ID>CyclomaticComplexMethod:PinyinEngine.kt$PinyinEngine$private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean</ID>
     <ID>CyclomaticComplexMethod:ScelDictParser.kt$ScelDictParser$fun parse(input: InputStream): Result</ID>
+    <ID>LongMethod:ScelDictParser.kt$ScelDictParser$fun parse(input: InputStream): Result</ID>
     <ID>LongParameterList:HotDictBuild.kt$HotDictBuild.MergeStats$( val scelWordCount: Int, val scelSkippedOverlongCount: Int, val hotSourceLineCount: Int, val hotMainDictHitCount: Int, val hotDuplicateCount: Int, val hotKeptCount: Int, val hotSkippedOverlongCount: Int, )</ID>
     <ID>LoopWithTooManyJumpStatements:DictBuilder.kt$DictBuilder$for</ID>
     <ID>LoopWithTooManyJumpStatements:HotDictBuild.kt$HotDictBuild$for</ID>
     <ID>LoopWithTooManyJumpStatements:PinyinEngine.kt$PinyinEngine$for</ID>
     <ID>LoopWithTooManyJumpStatements:ScelDictParser.kt$ScelDictParser$while</ID>
-    <ID>MagicNumber:ConvertDict.kt$3</ID>
-    <ID>MagicNumber:ConvertDict.kt$4</ID>
-    <ID>MagicNumber:DictBuilder.kt$DictBuilder$3</ID>
-    <ID>MagicNumber:DictBuilder.kt$DictBuilder$4</ID>
-    <ID>MagicNumber:DictBuilder.kt$DictBuilder$512</ID>
-    <ID>MagicNumber:DictBuilder.kt$DictBuilder$65_105</ID>
-    <ID>MagicNumber:HotDictBuild.kt$HotDictBuild$0x1540</ID>
-    <ID>MagicNumber:HotDictBuild.kt$HotDictBuild$1024</ID>
-    <ID>MagicNumber:HotDictBuild.kt$HotDictBuild$3</ID>
-    <ID>MagicNumber:HotDictBuild.kt$HotDictBuild$4</ID>
-    <ID>MagicNumber:HotDictBuild.kt$HotDictBuild$64</ID>
-    <ID>MagicNumber:PinyinEngine.kt$PinyinEngine$4</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x1540L</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x31</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x43</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x44</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x45</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x48</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x53</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0x61</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0xFF</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$0xFFFF</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$16</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$3</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$4</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$64</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$7</ID>
-    <ID>MagicNumber:ScelDictParser.kt$ScelDictParser$8</ID>
-    <ID>MagicNumber:VerifyDict.kt$1024</ID>
-    <ID>MagicNumber:VerifyDict.kt$64</ID>
-    <ID>MagicNumber:VerifyHotDict.kt$1024</ID>
-    <ID>MagicNumber:VerifyHotDict.kt$64</ID>
-    <ID>MaxLineLength:DictHotRealDictTest.kt$DictHotRealDictTest$assertTrue("全拼 dongzhiyiqing 应命中 THUOCL 长尾热词「动之以情」（前 3 位）", engine.query("dongzhiyiqing", limit = 3).map { it.word }.contains("动之以情"))</ID>
-    <ID>MaxLineLength:DictHotRealDictTest.kt$DictHotRealDictTest$assertTrue("全拼 qingtuan 应命中 THUOCL 热词「青团」（前 5 位）", engine.query("qingtuan", limit = 5).map { it.word }.contains("青团"))</ID>
-    <ID>MaxLineLength:DictHotRealDictTest.kt$DictHotRealDictTest$assertTrue("全拼 weichengnianren 应命中 THUOCL 长尾热词「未成年人」（前 3 位）", engine.query("weichengnianren", limit = 3).map { it.word }.contains("未成年人"))</ID>
-    <ID>MaxLineLength:DictHotRealDictTest.kt$DictHotRealDictTest$val longFreqs = hot.entries.map { it.freq }.filterIndexed { i, _ -&gt; hot.words[hot.entries[i].wordId].length &gt;= 4 }.toSet()</ID>
-    <ID>MaxLineLength:DictHotRealDictTest.kt$DictHotRealDictTest$val shortFreqs = hot.entries.map { it.freq }.filterIndexed { i, _ -&gt; hot.words[hot.entries[i].wordId].length &lt;= 3 }.toSet()</ID>
-    <ID>MaxLineLength:PinyinEngine.kt$PinyinEngine$.</ID>
-    <ID>MaxLineLength:RealDictTest.kt$RealDictTest$assertTrue("输入 $input 应命中「$expect」，实际前 10：${result.take(10).map { it.word }}", expect in result.map { it.word })</ID>
-    <ID>MaxLineLength:SegmenterTest.kt$SegmenterTest$setOf("a", "an", "ba", "bai", "bo", "ke", "ken", "ting", "ti", "xian", "xi", "an", "fang", "fan", "gan", "zhuang", "zhu", "ang")</ID>
-    <ID>MaximumLineLength:DictHotRealDictTest.kt$DictHotRealDictTest$ </ID>
-    <ID>MaximumLineLength:PinyinEngine.kt$PinyinEngine$ </ID>
-    <ID>MaximumLineLength:RealDictTest.kt$RealDictTest$ </ID>
-    <ID>MaximumLineLength:SegmenterTest.kt$SegmenterTest$ </ID>
     <ID>NestedBlockDepth:PinyinEngine.kt$PinyinEngine$private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean</ID>
-    <ID>NoEmptyFirstLineInMethodBlock:AbbrQueryTest.kt$AbbrQueryTest$ </ID>
-    <ID>NoEmptyFirstLineInMethodBlock:DictFormatTest.kt$DictFormatTest$ </ID>
-    <ID>NoEmptyFirstLineInMethodBlock:EngineTest.kt$EngineTest$ </ID>
-    <ID>NoEmptyFirstLineInMethodBlock:MixedAbbrQueryTest.kt$MixedAbbrQueryTest$ </ID>
-    <ID>NoEmptyFirstLineInMethodBlock:PinyinEngine.kt$PinyinEngine$ </ID>
-    <ID>NoEmptyFirstLineInMethodBlock:SegmenterTest.kt$SegmenterTest$ </ID>
-    <ID>NoUnusedImports:ConvertDict.kt$com.sofatype.pinyin.tools.ConvertDict.kt</ID>
     <ID>ReturnCount:PinyinEngine.kt$PinyinEngine$fun query(input: String, limit: Int = DEFAULT_LIMIT): List&lt;Candidate&gt;</ID>
     <ID>ReturnCount:PinyinEngine.kt$PinyinEngine$private fun rankedAbbr(input: String): List&lt;Pair&lt;Int, Double&gt;&gt;</ID>
     <ID>ReturnCount:PinyinEngine.kt$PinyinEngine$private fun rankedMixed(input: String, exclude: HashSet&lt;Int&gt;): List&lt;Pair&lt;Int, Double&gt;&gt;</ID>
-    <ID>StringTemplate:ConvertDict.kt$${elapsed}</ID>
-    <ID>StringTemplate:DictHotRealDictTest.kt$DictHotRealDictTest$${count}</ID>
-    <ID>StringTemplate:RealDictTest.kt$RealDictTest$${count}</ID>
     <ID>SwallowedException:ScelDictParser.kt$ScelDictParser$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ScelDictParser.kt$ScelDictParser$e: Exception</ID>
     <ID>VariableNaming:HotDictBuildTest.kt$HotDictBuildTest$private val TAG_ECS_STRING = "ECS" + 0x01.toChar()</ID>
     <ID>VariableNaming:ScelDictParserTest.kt$ScelDictParserTest$private val TAG_DCS_STRING = "DCS" + 0x01.toChar()</ID>
     <ID>VariableNaming:ScelDictParserTest.kt$ScelDictParserTest$private val TAG_ECS_STRING = "ECS" + 0x01.toChar()</ID>
-    <ID>Wrapping:DictBuilder.kt$DictBuilder$;</ID>
-    <ID>Wrapping:DictHotRealDictTest.kt$DictHotRealDictTest$it.freq</ID>
-    <ID>Wrapping:DictHotRealDictTest.kt$DictHotRealDictTest$it.word</ID>
-    <ID>Wrapping:ScelDictParser.kt$ScelDictParser$;</ID>
   </CurrentIssues>
 </SmellBaseline>

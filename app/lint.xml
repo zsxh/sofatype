@@ -11,4 +11,24 @@
         <ignore path="src/main/java/com/sofatype/ime/SofatypeImeService.kt" />
     </issue>
 
+    <!-- T107 · LogNotTimber 路径限定放行：
+         LogFileWriter 为 Timber 文件树的写入器本体，其内部降级 / 超时路径用 Log 直出 logcat
+         ——改用 Timber 会递归触发文件树写入（文件通道已在降级态）；
+         两个 debug 接收器为 adb 广播调试通道，直出 logcat 供主机侧抓取，不进文件树。
+         仅限下列三文件，其余 Log 调用照常拦截。 -->
+    <issue id="LogNotTimber">
+        <ignore path="src/main/java/com/sofatype/ime/debug/LogFileWriter.kt" />
+        <ignore path="src/debug/java/com/sofatype/ime/remote/RemoteServerDebugReceiver.kt" />
+        <ignore path="src/debug/java/com/sofatype/ime/update/UpdateMockReceiver.kt" />
+    </issue>
+
+    <!-- T107 · ExportedReceiver 路径限定放行：仅 debug 变体的 adb 调试广播接收器
+         （RemoteServerDebugReceiver / UpdateMockReceiver，随 debug 源集存在，release 无此 manifest）。 -->
+    <issue id="ExportedReceiver">
+        <ignore path="src/debug/AndroidManifest.xml" />
+    </issue>
+
+    <!-- T107 · IconMissingDensityFolder 全项放行：TV 无多密度图标诉求，图标资源单密度交付。 -->
+    <issue id="IconMissingDensityFolder" severity="ignore" />
+
 </lint>

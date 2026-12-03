@@ -1,0 +1,11 @@
+# T107（拍板 1）：仅禁用 MagicNumber（UI 规格数字属合法写法），其余沿用 detekt 默认配置
+# （双模块 detekt 块 buildUponDefaultConfig = true 时本文件为增量覆盖）。
+style:
+  MagicNumber:
+    active: false
+# T107 B 类留痕：LogFileWriter.kt 的 ${discardKb} 形态被 T71 源码契约测试钉住（不改动 T71 拍板口径），
+# autoCorrect 的 StringTemplate 改写会破坏该契约测试，故此文件路径限定放行。
+formatting:
+  StringTemplate:
+    excludes:
+      - '**/debug/LogFileWriter.kt'
