@@ -115,10 +115,10 @@ dependencies {
     // T71 · 决策 60：日志组件 Timber（户主明确指令，「纯 Kotlin 无第三方 SDK」约束的指令例外，
     // 随 ZXing 先例入册；issue T71 如实记录）——双树 = logcat 树（行为同现状）+ 文件树（开关控制）。
     implementation("com.jakewharton.timber:timber:5.0.1")
-    androidTestImplementation("androidx.test:core:1.5.0")
-    androidTestImplementation("androidx.test:runner:1.5.2")
-    androidTestImplementation("androidx.test:rules:1.5.0")
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     // T106：detekt formatting 规则集（仅 detekt 分析进程使用，不进产品依赖）
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
