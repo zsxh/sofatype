@@ -120,7 +120,9 @@ class RemoteInputServer(
         }
 
         closeQuietly(socket)
-        connections.forEach { closeQuietly(it) }
+        for (connection in connections) {
+            closeQuietly(connection)
+        }
         connections.clear()
         if (thread != null && thread.isAlive) {
             try {
