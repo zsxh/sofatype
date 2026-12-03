@@ -2,7 +2,8 @@
 #
 # 构建环境口径（T100 拍板，方案 B）：ubuntu runner 预装 Android SDK，
 # JDK 用 Zulu 17（与 flake 的 JDK 发行版对齐）；CI 不装 nix。
-# 任务面：assembleDebug + testDebugUnitTest + :pinyin:test + assembleRelease；
+# 任务面：assembleDebug + testDebugUnitTest + :pinyin:test + assembleRelease
+#        + :app:lintDebug + detekt 双模块（T106 静态检查门禁：lint error 级失败，warnings 不拦）；
 # 不含 Paparazzi 视觉回归与模拟器 instrumented 测试。
 name: CI
 
@@ -42,3 +43,18 @@ jobs:
 
       - name: 构建与单测（:pinyin 纯 JVM 模块单独补跑）
         run: ./gradlew --no-daemon assembleDebug testDebugUnitTest :pinyin:test assembleRelease
+
+      # T106 静态检查门禁：lintDebug 与 detekt 单列步骤
+      - name: Android lint（:app:lintDebug，error 级失败，warnings 不拦）
+        run: ./gradlew --no-daemon :app:lintDebug
+
+      - name: 上传 lint 报告（失败也上传留档）
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-results-debug
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+
+      - name: detekt 静态检查（app + :pinyin 双模块，baseline 只拦新增）
+        run: ./gradlew --no-daemon detekt
