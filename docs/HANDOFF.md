@@ -101,6 +101,7 @@
 14. debug 构建 StrictMode 查主线程网络 IO（death penalty）：WS 回发等任何 socket 写不得落主线程——帧写统一下沉专用线程（ConnectionWriter 模式），时序依赖用「同步等待写完」保住（T16，细节见 issue T16 坑 1）。
 15. 新建 drawable 与消费点同轮核对引用：grep 资源名可检出「创建未挂载」资源，视觉走查对底/描边缺失类缺陷不敏感（T17，R1 评审抽实发现）。
 16. API 24+ 集合方法（`putIfAbsent` / `compute*` 等）在 minSdk 23 真机运行时必抛 NoSuchMethodError，模拟器 API 34 与 JVM 单测均不可暴露：新代码禁用，热词合并链路已中招已修（T96 真机批次实证）。
+17. `git mv` 只更新索引条目路径、不重读工作区内容：文件带未暂存改动时先 `git add` 再 `git mv`（或 mv 后补 `git add`），否则 commit 带旧内容、正文改动滞留工作区（T106 归档实证，9808329 带旧内容、802d1fe 补全）。
 
 ### 模拟器走查
 
