@@ -3,6 +3,8 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("me.champeau.jmh")
+    // T106：detekt 静态检查（版本随根项目 1.23.8）
+    id("io.gitlab.arturbosch.detekt")
 }
 
 java {
@@ -26,9 +28,16 @@ sourceSets {
     }
 }
 
+// T106：baseline 入库（首跑生成），存量放行、新增必拦
+detekt {
+    baseline = file("config/detekt/baseline.xml")
+}
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
     jmh("org.openjdk.jmh:jmh-core:1.37")
+    // T106：detekt formatting 规则集（仅 detekt 分析进程使用，不进产品依赖）
+    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
 }
 
 jmh {

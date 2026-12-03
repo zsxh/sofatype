@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("app.cash.paparazzi")
+    // T106：detekt 静态检查（版本随根项目 1.23.8）
+    id("io.gitlab.arturbosch.detekt")
 }
 
 base {
@@ -94,6 +96,11 @@ tasks.matching { it.name == "mergeDebugAssets" || it.name == "mergeReleaseAssets
     dependsOn(":pinyin:buildHotDict")
 }
 
+// T106：baseline 入库（首跑生成），存量放行、新增必拦
+detekt {
+    baseline = file("config/detekt/baseline.xml")
+}
+
 dependencies {
     // T3：占位键盘纯逻辑单元测试（仅 test 作用域，不进产品依赖，AGENTS.md 禁止事项 1）
     testImplementation("junit:junit:4.13.2")
@@ -110,4 +117,6 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.5.0")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+    // T106：detekt formatting 规则集（仅 detekt 分析进程使用，不进产品依赖）
+    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- T106：lint 报点级 / 文件级抑制（本仓 lint 配置唯一入口） -->
+
+<lint>
+
+    <!-- T106 · NewApi 路径限定放行：SofatypeImeService 调 API 28 的 requestShowSelf 属 T86
+         HiddenConfirmWake LinkageError 分层兜底设计（捕获后降级 showWindow，API 23 不崩），
+         预期误报；仅本文件放行，其余文件的 NewApi 照常拦截，禁止扩大范围。 -->
+    <issue id="NewApi">
+        <ignore path="src/main/java/com/sofatype/ime/SofatypeImeService.kt" />
+    </issue>
+
+</lint>
