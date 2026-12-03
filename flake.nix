@@ -63,7 +63,7 @@
             # 兼容基线：minSdk 23（PRD 第 12 章决策 13，验收机小米电视4 / Android 6.0.1）；
             # compileSdk 用 34
             platformVersions = [ "34" ];
-            buildToolsVersions = [ "34.0.0" ];
+            buildToolsVersions = [ "35.0.0" ];
             # 依赖均为纯 Java/Kotlin（含 ZXing core，无原生代码）：不装 NDK / CMake
             includeNDK = false;
             includeCmake = false;

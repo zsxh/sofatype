@@ -31,4 +31,16 @@
     <!-- T107 · IconMissingDensityFolder 全项放行：TV 无多密度图标诉求，图标资源单密度交付。 -->
     <issue id="IconMissingDensityFolder" severity="ignore" />
 
+    <!-- T110 · 版本货币性报出路径限定放行（仅 build.gradle.kts 内）：AGP 8.2.2 → 8.13.2 后
+         内嵌 lint 8.13.2 对 compileSdk 34（提示 36 可用，GradleDependency）与 targetSdk 34
+         （OldTargetApi）报出；本仓 compileSdk / targetSdk 钉 34 为兼容基线拍板（T110 口径
+         明文不升），报出已如实记录于 T110，按 T108→T109 先例抑制以维持 warnings = 0 门禁；
+         compileSdk / targetSdk 升位拍板时同步移除本两条。 -->
+    <issue id="OldTargetApi">
+        <ignore path="build.gradle.kts" />
+    </issue>
+    <issue id="GradleDependency">
+        <ignore path="build.gradle.kts" />
+    </issue>
+
 </lint>
