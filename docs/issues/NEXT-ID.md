@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 下一个可用编号 | **T107** |
-| 最后已用编号 | T106（2026-12-03 取号：静态检查门禁 Android lint 进 CI + detekt 双模块接入，户主会话拍板） |
-| 最近更新 | 2026-12-03（T106 取号：`:app:lintDebug` 进 CI、TV uses-feature 两处 manifest 修复、NewApi 报点精确抑制、detekt 1.23.8 + detekt-formatting 双模块 baseline 只拦新增、lintRelease 不进 CI；下一编号 T107） |
+| 下一个可用编号 | **T108** |
+| 最后已用编号 | T107（2026-12-03 取号：静态检查存量治理 lint warnings + detekt baseline 收缩，户主会话拍板） |
+| 最近更新 | 2026-12-03（T107 取号：lint 存量 60 条分诊治理 + detekt 存量 601 条格式类自动修/复杂度类渐进收缩，分诊口径待户主拍板；下一编号 T108） |
 
 ## 取号规则
 
