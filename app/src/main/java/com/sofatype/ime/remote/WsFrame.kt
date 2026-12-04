@@ -52,7 +52,7 @@ object WsFrameCodec {
                 }
             }
         }
-        if (mask) header.write(key, 0, 4)
+        if (key != null) header.write(key, 0, 4)
         val body = if (key != null) {
             ByteArray(payload.size) { i ->
                 (payload[i].toInt() xor key[i % 4].toInt()).toByte()
@@ -63,6 +63,7 @@ object WsFrameCodec {
         return header.toByteArray() + body
     }
 
+    @Suppress("ThrowsCount")
     fun readFrom(input: InputStream, requireMask: Boolean = true): WsFrameData? {
         val b0 = input.read()
         if (b0 < 0) return null
@@ -156,7 +157,7 @@ class WsMessageAssembler(private val maxMessageBytes: Int = WsFrameCodec.MAX_PAY
     }
 
     private fun complete(): WsMessage {
-        val opcode = messageOpcode ?: throw IllegalStateException("无消息类型")
+        val opcode = messageOpcode ?: error("无消息类型")
         val payload = buffer.toByteArray()
         buffer.reset()
         messageOpcode = null

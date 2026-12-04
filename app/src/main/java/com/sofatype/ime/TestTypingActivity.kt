@@ -111,6 +111,7 @@ class TestTypingActivity : Activity() {
         super.onDestroy()
     }
 
+    @Suppress("ReturnCount")
     private fun handlePreImeKey(event: KeyEvent): Boolean {
         if (lastImeShown == true) return false
         val route = SettingsKeyRouter.route(event.keyCode)

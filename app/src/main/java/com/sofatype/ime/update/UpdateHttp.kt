@@ -15,10 +15,12 @@ object UpdateHttp {
         val reason: UpdateFailureReason,
         val httpStatus: Int? = null,
         message: String,
-    ) : Exception(message)
+        cause: Throwable? = null,
+    ) : Exception(message, cause)
 
     class CancelledException : Exception("下载已取消")
 
+    @Suppress("ThrowsCount")
     fun fetchText(
         url: String,
         connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
@@ -34,12 +36,13 @@ object UpdateHttp {
         } catch (e: HttpException) {
             throw e
         } catch (e: IOException) {
-            throw HttpException(UpdateFailureReason.CHECK_NETWORK, null, e.message ?: "网络错误")
+            throw HttpException(UpdateFailureReason.CHECK_NETWORK, null, e.message ?: "网络错误", e)
         } finally {
             conn.disconnect()
         }
     }
 
+    @Suppress("ThrowsCount")
     fun downloadToFile(
         url: String,
         dest: File,
@@ -82,9 +85,10 @@ object UpdateHttp {
             dest.delete()
             throw HttpException(
                 reason =
-                    if (e.isNetworkShape) UpdateFailureReason.DOWNLOAD_NETWORK else UpdateFailureReason.DOWNLOAD_IO,
+                if (e.isNetworkShape) UpdateFailureReason.DOWNLOAD_NETWORK else UpdateFailureReason.DOWNLOAD_IO,
                 httpStatus = null,
                 message = e.message ?: "下载失败",
+                cause = e,
             )
         } finally {
             conn.disconnect()

@@ -3,6 +3,9 @@
 style:
   MagicNumber:
     active: false
+  # T111（拍板点 a）：ReturnCount 阈值 2 → 4，配置层承认卫语句早返回风格（detekt 1.23.8 配置键 max，默认 2）
+  ReturnCount:
+    max: 4
 # T107 B 类留痕：LogFileWriter.kt 的 ${discardKb} 形态被 T71 源码契约测试钉住（不改动 T71 拍板口径），
 # autoCorrect 的 StringTemplate 改写会破坏该契约测试，故此文件路径限定放行。
 formatting:

@@ -45,6 +45,7 @@ object UpdateReleaseParser {
             return text[pos]
         }
 
+        @Suppress("ThrowsCount")
         fun parseDocument(): UpdateRelease {
             skipWhitespace()
             if (peek() == '{') {
@@ -275,17 +276,19 @@ object UpdateReleaseParser {
                 'n' -> '\n'
                 'r' -> '\r'
                 't' -> '\t'
-                'u' -> {
-                    if (pos + 4 > text.length) throw ParseException(message = "\\u 转义截断")
-                    val hex = text.substring(pos, pos + 4)
-                    pos += 4
-                    val code = hex.toIntOrNull(16)
-                        ?: throw ParseException(message = "\\u 转义非十六进制：$hex")
-
-                    code.toChar()
-                }
+                'u' -> readUnicodeEscape()
                 else -> throw ParseException(message = "非法转义字符：\\$c")
             }
+        }
+
+        private fun readUnicodeEscape(): Char {
+            if (pos + 4 > text.length) throw ParseException(message = "\\u 转义截断")
+            val hex = text.substring(pos, pos + 4)
+            pos += 4
+            val code = hex.toIntOrNull(16)
+                ?: throw ParseException(message = "\\u 转义非十六进制：$hex")
+
+            return code.toChar()
         }
 
         private fun skipValue() {
@@ -302,6 +305,7 @@ object UpdateReleaseParser {
             }
         }
 
+        @Suppress("CyclomaticComplexMethod")
         private fun skipContainer(closer: Char, isObject: Boolean) {
             expect(if (isObject) '{' else '[')
             var depth = 1

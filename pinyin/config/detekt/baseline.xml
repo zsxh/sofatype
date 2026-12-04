@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:PinyinEngine.kt$PinyinEngine$prev == null || entry.freq &gt; prev.first || (entry.freq == prev.first &amp;&amp; entryIndex &lt; prev.second)</ID>
     <ID>ComplexCondition:PinyinEngine.kt$PinyinEngine$syl.length &gt;= 2 &amp;&amp; isRetroflexInitial(syl) &amp;&amp; len - p &gt;= 2 &amp;&amp; input.regionMatches(p, syl, 0, 2)</ID>
     <ID>CyclomaticComplexMethod:PinyinEngine.kt$PinyinEngine$private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean</ID>
     <ID>CyclomaticComplexMethod:ScelDictParser.kt$ScelDictParser$fun parse(input: InputStream): Result</ID>
@@ -13,13 +12,5 @@
     <ID>LoopWithTooManyJumpStatements:PinyinEngine.kt$PinyinEngine$for</ID>
     <ID>LoopWithTooManyJumpStatements:ScelDictParser.kt$ScelDictParser$while</ID>
     <ID>NestedBlockDepth:PinyinEngine.kt$PinyinEngine$private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean</ID>
-    <ID>ReturnCount:PinyinEngine.kt$PinyinEngine$fun query(input: String, limit: Int = DEFAULT_LIMIT): List&lt;Candidate&gt;</ID>
-    <ID>ReturnCount:PinyinEngine.kt$PinyinEngine$private fun rankedAbbr(input: String): List&lt;Pair&lt;Int, Double&gt;&gt;</ID>
-    <ID>ReturnCount:PinyinEngine.kt$PinyinEngine$private fun rankedMixed(input: String, exclude: HashSet&lt;Int&gt;): List&lt;Pair&lt;Int, Double&gt;&gt;</ID>
-    <ID>SwallowedException:ScelDictParser.kt$ScelDictParser$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ScelDictParser.kt$ScelDictParser$e: Exception</ID>
-    <ID>VariableNaming:HotDictBuildTest.kt$HotDictBuildTest$private val TAG_ECS_STRING = "ECS" + 0x01.toChar()</ID>
-    <ID>VariableNaming:ScelDictParserTest.kt$ScelDictParserTest$private val TAG_DCS_STRING = "DCS" + 0x01.toChar()</ID>
-    <ID>VariableNaming:ScelDictParserTest.kt$ScelDictParserTest$private val TAG_ECS_STRING = "ECS" + 0x01.toChar()</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -138,6 +138,7 @@ class UpdateHttpLoopbackTest {
 
     private class TinyResponse(val statusLine: String, val body: ByteArray, val contentType: String)
 
+    @Suppress("EmptyCatchBlock", "SwallowedException")
     private class TinyServer(private val handler: (String) -> TinyResponse) {
         private val server = ServerSocket()
         private val thread: Thread

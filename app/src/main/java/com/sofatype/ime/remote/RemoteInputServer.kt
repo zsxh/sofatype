@@ -331,6 +331,7 @@ class RemoteInputServer(
         return message.payload
     }
 
+    @Suppress("ComplexCondition")
     private fun closeReplyPayload(payload: ByteArray): ByteArray {
         if (payload.isEmpty()) return ByteArray(0)
         if (payload.size == 1) throw WsProtocolException(1002, "CLOSE 帧负载长度非法（1 字节）")

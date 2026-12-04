@@ -10,7 +10,7 @@ import java.io.File
 
 class HotDictBuildTest {
 
-    private val TAG_ECS_STRING = "ECS" + 0x01.toChar()
+    private val tagEcsString = "ECS" + 0x01.toChar()
 
     private fun scelWords(vararg triples: Triple<String, Int, List<String>>): List<ScelDictParser.Word> =
         triples.map { ScelDictParser.Word(it.first, it.second, it.third) }
@@ -113,7 +113,7 @@ class HotDictBuildTest {
         val bytes = java.io.ByteArrayOutputStream()
         val header = ByteArray(0x1540)
         byteArrayOf(0x40, 0x15, 0x00, 0x00).copyInto(header)
-        TAG_ECS_STRING.toByteArray(Charsets.US_ASCII).copyInto(header, 4)
+        tagEcsString.toByteArray(Charsets.US_ASCII).copyInto(header, 4)
         bytes.write(header)
         val utf16 = { s: String -> s.toByteArray(Charsets.UTF_16LE) }
         val u16 = { v: Int ->
@@ -182,7 +182,7 @@ class HotDictBuildTest {
         val bytes = ByteArrayOutputStream()
         val header = ByteArray(0x1540)
         byteArrayOf(0x40, 0x15, 0x00, 0x00).copyInto(header)
-        TAG_ECS_STRING.toByteArray(Charsets.US_ASCII).copyInto(header, 4)
+        tagEcsString.toByteArray(Charsets.US_ASCII).copyInto(header, 4)
         bytes.write(header)
         val utf16 = { s: String -> s.toByteArray(Charsets.UTF_16LE) }
         val u16 = { v: Int ->

@@ -20,6 +20,7 @@ object UpdateAtomParser {
 
     const val RELEASES_DOWNLOAD_BASE = "https://github.com/zsxh/sofatype/releases/download/"
 
+    @Suppress("ThrowsCount")
     fun parse(text: String): Entry {
         val entryStart = text.indexOf("<entry>")
         if (entryStart < 0) throw ParseException(message = "feed 无 entry（无已发布 release）")

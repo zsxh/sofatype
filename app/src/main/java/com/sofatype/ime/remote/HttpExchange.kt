@@ -9,6 +9,7 @@ object HttpRequestParser {
 
     const val MAX_HEAD_BYTES = 8 * 1024
 
+    @Suppress("ReturnCount")
     fun parse(input: InputStream): HttpRequest? {
         val head = readHead(input) ?: return null
         val lines = String(head, StandardCharsets.US_ASCII).split("\r\n")
@@ -30,6 +31,7 @@ object HttpRequestParser {
         return HttpRequest(method.uppercase(), target.substringBefore("?"), headers)
     }
 
+    @Suppress("ComplexCondition")
     private fun readHead(input: InputStream): ByteArray? {
         val out = java.io.ByteArrayOutputStream()
         var b3 = -1

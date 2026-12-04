@@ -2,109 +2,38 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:HttpExchange.kt$HttpRequestParser$b3 == 0x0D &amp;&amp; b2 == 0x0A &amp;&amp; b1 == 0x0D &amp;&amp; b == 0x0A</ID>
     <ID>ComplexCondition:HttpRouterTest.kt$HttpRouterTest$bytes[i] == 0x0D.toByte() &amp;&amp; bytes[i + 1] == 0x0A.toByte() &amp;&amp; bytes[i + 2] == 0x0D.toByte() &amp;&amp; bytes[i + 3] == 0x0A.toByte()</ID>
-    <ID>ComplexCondition:RemoteInputServer.kt$RemoteInputServer$code &lt; 1000 || code &gt; 4999 || code == 1005 || code == 1006</ID>
-    <ID>ComplexCondition:SofatypeImeService.kt$SofatypeImeService$ev.action == KeyEvent.ACTION_DOWN &amp;&amp; ev.repeatCount == 0 &amp;&amp; keyboardMode == KeyboardMode.LETTERS &amp;&amp; languageMode == LanguageMode.CHINESE &amp;&amp; !RemoteInputServerManager.isRunning() &amp;&amp; isInputViewShown()</ID>
-    <ID>ComplexCondition:SofatypeImeService.kt$SofatypeImeService$ev.action == KeyEvent.ACTION_DOWN &amp;&amp; keyboardMode == KeyboardMode.LETTERS &amp;&amp; languageMode == LanguageMode.CHINESE &amp;&amp; !RemoteInputServerManager.isRunning() &amp;&amp; isInputViewShown()</ID>
     <ID>CyclomaticComplexMethod:GuideCard.kt$GuideCard$fun show(context: Context, container: FrameLayout, onEnterRemote: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:MinimalJson.kt$MinimalJson.Parser$private fun parseNumber(): String</ID>
     <ID>CyclomaticComplexMethod:RemoteInputServer.kt$RemoteInputServer$private fun wsLoop( input: BufferedInputStream, delegate: WsSessionDelegate?, socket: Socket, writer: ConnectionWriter, )</ID>
     <ID>CyclomaticComplexMethod:SettingsActivity.kt$SettingsActivity$private fun applyState( state: UiState, progressBytes: Long? = null, progressTotal: Long? = null, )</ID>
+    <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$private fun applyStateKeyAppearance(view: View)</ID>
-    <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$private fun execute(key: Key)</ID>
     <ID>CyclomaticComplexMethod:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun movesStayInLineToNearestKey()</ID>
-    <ID>CyclomaticComplexMethod:UpdateCheck.kt$UpdateCheck$fun check( candidates: List&lt;UpdateCheckCandidate&gt;, currentVersion: String, fetch: (String) -&gt; String, ): UpdateCheckResult</ID>
-    <ID>CyclomaticComplexMethod:UpdateReleaseParser.kt$UpdateReleaseParser.Parser$private fun skipContainer(closer: Char, isObject: Boolean)</ID>
-    <ID>EmptyCatchBlock:SettingsActivity.kt$SettingsActivity${ }</ID>
-    <ID>EmptyCatchBlock:UpdateHttpLoopbackTest.kt$UpdateHttpLoopbackTest.TinyServer${ }</ID>
-    <ID>EmptyCatchBlock:UpdateSettingsChainIntegrationTest.kt$UpdateSettingsChainIntegrationTest.TinyServer${ }</ID>
-    <ID>FunctionOnlyReturningConstant:TestTypingGate.kt$TestTypingGate$fun contentVisible(): Boolean</ID>
-    <ID>Indentation:UpdateHttp.kt$UpdateHttp$ </ID>
     <ID>LargeClass:SofatypeImeService.kt$SofatypeImeService : InputMethodService</ID>
     <ID>LongMethod:GuideCard.kt$GuideCard$fun show(context: Context, container: FrameLayout, onEnterRemote: () -&gt; Unit)</ID>
     <ID>LongMethod:KeyboardVisualRegressionTest.kt$KeyboardVisualRegressionTest$private fun buildKeyboard(chinese: Boolean, upper: Boolean): ViewGroup</ID>
     <ID>LongMethod:RemoteInputServerManager.kt$RemoteInputServerManager$private fun startInternal(context: Context): RemoteInputServer.StartResult</ID>
+    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
     <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun bindOverlayKeys(root: View)</ID>
     <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun createStateKeyView(key: Key): View</ID>
-    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
     <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun execute(key: Key)</ID>
     <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun renderMainCardMode(state: RemoteUiState)</ID>
     <ID>LongParameterList:PairingSession.kt$PairingSession$( private val tokens: PairingTokenStore, private val tvName: String, private val charLimit: Int = DEFAULT_CHAR_LIMIT, private val logEvent: (String) -&gt; Unit = {}, private val onInput: (String) -&gt; Unit = {}, private val onClear: () -&gt; Unit = {}, private val onCommit: (text: String, ack: (Boolean) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, private val onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -&gt; Unit = { _, _, _ -&gt; }, private val onPairedSessionClosed: () -&gt; Unit = {}, private val onConnectionAttached: (sender: WsMessageSender, close: (Int) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, private val pairingUrlProvider: () -&gt; String? = { null }, private val clientCodeProvider: () -&gt; String? = { null }, )</ID>
     <ID>LongParameterList:PairingSessionTest.kt$PairingSessionTest$( store: PairingTokenStore = PairingTokenStore(), tvName: String = "测试电视", charLimit: Int = 200, log: (String) -&gt; Unit = {}, onInput: (String) -&gt; Unit = {}, onClear: () -&gt; Unit = {}, onCommit: (text: String, ack: (Boolean) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -&gt; Unit = { _, _, _ -&gt; }, onPairedSessionClosed: () -&gt; Unit = {}, onConnectionAttached: (WsMessageSender, (Int) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, pairingUrl: () -&gt; String? = { null }, clientCode: () -&gt; String? = { null }, )</ID>
     <ID>LongParameterList:PinyinEngineLoader.kt$PinyinEngineLoader$( private val openAsset: (String) -&gt; InputStream, private val fullAssetPath: String, private val highFreqAssetPath: String, private val hotAssetPaths: List&lt;String&gt; = emptyList(), private val threadFactory: (Runnable) -&gt; Thread = { Thread(it, PRELOAD_THREAD_NAME) }, private val onEngineReady: (scope: String, entryCount: Int) -&gt; Unit = { _, _ -&gt; }, private val onLoadFailure: (scope: String, error: Throwable) -&gt; Unit = { _, _ -&gt; }, private val alwaysLog: (String) -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:UpdateHttp.kt$UpdateHttp$( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
-    <ID>LoopWithTooManyJumpStatements:UpdateCheck.kt$UpdateCheck$for</ID>
-    <ID>MaxLineLength:PairingSessionTest.kt$PairingSessionTest$"""{"type":"hello","token":"${store.issue()}","deviceName":"微信内置","deviceType":"wechat","deviceKey":"0f52-uuid-a"}"""</ID>
-    <ID>MaximumLineLength:PairingSessionTest.kt$PairingSessionTest$ </ID>
-    <ID>MultiLineIfElse:SymbolsLayoutTest.kt$SymbolsLayoutTest$(from.first + 1) until target!!.first</ID>
-    <ID>MultiLineIfElse:SymbolsLayoutTest.kt$SymbolsLayoutTest$(from.second + 1) until target!!.second</ID>
-    <ID>MultiLineIfElse:SymbolsLayoutTest.kt$SymbolsLayoutTest$(target!!.first + 1) until from.first</ID>
-    <ID>MultiLineIfElse:SymbolsLayoutTest.kt$SymbolsLayoutTest$(target!!.second + 1) until from.second</ID>
     <ID>NestedBlockDepth:KeyboardVisualRegressionTest.kt$KeyboardVisualRegressionTest$private fun buildKeyboard(chinese: Boolean, upper: Boolean): ViewGroup</ID>
     <ID>NestedBlockDepth:LogFileSupport.kt$LogFileTail$fun tailBytesAligned(file: File, keepBytes: Long): ByteArray</ID>
     <ID>NestedBlockDepth:RemoteInputServer.kt$RemoteInputServer$private fun awaitPeerClose(input: BufferedInputStream, socket: Socket)</ID>
     <ID>NestedBlockDepth:RemoteInputServer.kt$RemoteInputServer$private fun wsLoop( input: BufferedInputStream, delegate: WsSessionDelegate?, socket: Socket, writer: ConnectionWriter, )</ID>
-    <ID>NestedBlockDepth:SofatypeImeService.kt$SofatypeImeService$private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
+    <ID>NestedBlockDepth:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
     <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun allKeysReachableFromInitialFocus()</ID>
     <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun defaultWindowShowsRealRowsOneToFour()</ID>
     <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun movesStayInLineToNearestKey()</ID>
     <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun steppedWindowShowsRealRowsTwoToFive()</ID>
     <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun windowGridCoversAllCells()</ID>
-    <ID>NestedBlockDepth:UpdateHttp.kt$UpdateHttp$fun downloadToFile( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
-    <ID>ReturnCount:BindAddress.kt$BindAddressSelector$private fun parseIpv4Octets(address: String): IntArray?</ID>
-    <ID>ReturnCount:CandidatePager.kt$CandidatePager$fun move(currentIndex: Int, direction: FocusDirection, pages: List&lt;IntRange&gt;): CandidatePagerMove</ID>
-    <ID>ReturnCount:ChineseComposer.kt$ChineseComposer$fun appendSegment(): Boolean</ID>
-    <ID>ReturnCount:FocusNavigator.kt$FocusNavigator$fun next(currentKeyId: String, direction: FocusDirection): String?</ID>
-    <ID>ReturnCount:HiddenConfirmWake.kt$HiddenConfirmWake$fun wake(): Result</ID>
-    <ID>ReturnCount:HttpExchange.kt$HttpRequestParser$fun parse(input: InputStream): HttpRequest?</ID>
-    <ID>ReturnCount:HttpExchange.kt$HttpRequestParser$private fun readHead(input: InputStream): ByteArray?</ID>
-    <ID>ReturnCount:LogFileSupport.kt$LogFileTail$fun tailBytesAligned(file: File, keepBytes: Long): ByteArray</ID>
-    <ID>ReturnCount:LogFileTree.kt$LogFileTree.Companion$fun mount(logsDir: File): LogFileTree</ID>
-    <ID>ReturnCount:PairedSessionRegistry.kt$PairedSessionRegistry$fun detachIfCurrent(id: Any): Boolean</ID>
-    <ID>ReturnCount:PairingSession.kt$PairingSession$override fun onTextMessage(text: String): WsReply</ID>
-    <ID>ReturnCount:RemoteInputServer.kt$RemoteInputServer$private fun awaitPeerClose(input: BufferedInputStream, socket: Socket)</ID>
-    <ID>ReturnCount:RemoteInputServerManager.kt$RemoteInputServerManager$fun stop(): Boolean</ID>
-    <ID>ReturnCount:RemoteInputServerManager.kt$RemoteInputServerManager$private fun onConnectedIdleDeadlineReached(job: Runnable)</ID>
-    <ID>ReturnCount:RemoteInputServerManager.kt$RemoteInputServerManager$private fun onIdleDeadlineReached(job: Runnable)</ID>
-    <ID>ReturnCount:RemoteInputServerManager.kt$RemoteInputServerManager$private fun startInternal(context: Context): RemoteInputServer.StartResult</ID>
-    <ID>ReturnCount:RemoteInputServerManager.kt$RemoteInputServerManager$private fun unregisterNetworkWatcher()</ID>
-    <ID>ReturnCount:RemotePortPolicy.kt$RemotePortPolicy$fun resolve(bind: (Int) -&gt; PortBindAttempt): PortAssignment</ID>
-    <ID>ReturnCount:RemoteTextBuffer.kt$RemoteTextBuffer.Companion$fun clamp(text: String, limit: Int): String</ID>
-    <ID>ReturnCount:SettingsActivity.kt$SettingsActivity$private fun handlePreImeKey(event: KeyEvent): Boolean</ID>
-    <ID>ReturnCount:SofatypeImeService.kt$SofatypeImeService$override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean</ID>
-    <ID>ReturnCount:SofatypeImeService.kt$SofatypeImeService$private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
-    <ID>ReturnCount:SofatypeImeService.kt$SofatypeImeService$private fun handleKeyboardDirection(currentId: String, direction: FocusDirection)</ID>
-    <ID>ReturnCount:SofatypeImeService.kt$SofatypeImeService$private fun refreshCandArrowAppearance()</ID>
-    <ID>ReturnCount:SofatypeImeService.kt$SofatypeImeService$private fun renderRemoteText(text: String?)</ID>
-    <ID>ReturnCount:TestTypingActivity.kt$TestTypingActivity$private fun handlePreImeKey(event: KeyEvent): Boolean</ID>
-    <ID>ReturnCount:UiInstallOutcome.kt$UiInstallMarker$fun decode(raw: String?): Int?</ID>
-    <ID>ReturnCount:UpdateAtomParser.kt$UpdateAtomParser$private fun extractChild(text: String, openTag: String, closeTag: String): String?</ID>
-    <ID>ReturnCount:UpdateCheck.kt$UpdateCheck$fun check( candidates: List&lt;UpdateCheckCandidate&gt;, currentVersion: String, fetch: (String) -&gt; String, ): UpdateCheckResult</ID>
-    <ID>ReturnCount:UpdateReleaseParser.kt$UpdateReleaseParser.Parser$fun parseDocument(): UpdateRelease</ID>
-    <ID>ReturnCount:WsFrame.kt$WsMessageAssembler$fun feed(frame: WsFrameData): WsMessage?</ID>
-    <ID>SwallowedException:SettingsActivity.kt$SettingsActivity$e: UpdateHttp.CancelledException</ID>
-    <ID>SwallowedException:UpdateCheck.kt$UpdateCheck$e: Exception</ID>
-    <ID>SwallowedException:UpdateHttp.kt$UpdateHttp$e: IOException</ID>
-    <ID>SwallowedException:UpdateHttpLoopbackTest.kt$UpdateHttpLoopbackTest.TinyServer$e: IOException</ID>
-    <ID>SwallowedException:UpdateHttpLoopbackTest.kt$UpdateHttpLoopbackTest.TinyServer$e: SocketException</ID>
-    <ID>SwallowedException:UpdateSettingsChainIntegrationTest.kt$UpdateSettingsChainIntegrationTest.TinyServer$e: IOException</ID>
-    <ID>SwallowedException:UpdateSettingsChainIntegrationTest.kt$UpdateSettingsChainIntegrationTest.TinyServer$e: SocketException</ID>
-    <ID>SwallowedException:WsFrameCodecTest.kt$WsFrameCodecTest$e: EOFException</ID>
-    <ID>ThrowsCount:MinimalJson.kt$MinimalJson.Parser$private fun parseNumber(): String</ID>
-    <ID>ThrowsCount:MinimalJson.kt$MinimalJson.Parser$private fun readEscape(): Char</ID>
-    <ID>ThrowsCount:UpdateAtomParser.kt$UpdateAtomParser$fun parse(text: String): Entry</ID>
-    <ID>ThrowsCount:UpdateHttp.kt$UpdateHttp$fun downloadToFile( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
-    <ID>ThrowsCount:UpdateHttp.kt$UpdateHttp$fun fetchText( url: String, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, ): String</ID>
-    <ID>ThrowsCount:UpdateReleaseParser.kt$UpdateReleaseParser.Parser$fun parseDocument(): UpdateRelease</ID>
-    <ID>ThrowsCount:UpdateReleaseParser.kt$UpdateReleaseParser.Parser$private fun readEscape(): Char</ID>
-    <ID>ThrowsCount:WsFrame.kt$WsFrameCodec$fun readFrom(input: InputStream, requireMask: Boolean = true): WsFrameData?</ID>
-    <ID>TooGenericExceptionCaught:PinyinEngineLoader.kt$PinyinEngineLoader$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:RemoteInputServerManager.kt$RemoteInputServerManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SettingsActivity.kt$SettingsActivity$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SofatypeImeService.kt$SofatypeImeService$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:UpdateCheck.kt$UpdateCheck$e: Exception</ID>
+    <ID>NestedBlockDepth:UpdateHttp.kt$UpdateHttp$@Suppress("ThrowsCount") fun downloadToFile( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
     <ID>TooManyFunctions:KeyboardLayout.kt$KeyboardLayout</ID>
     <ID>TooManyFunctions:LogFileWriter.kt$LogFileWriter</ID>
     <ID>TooManyFunctions:LogSettingsActivity.kt$LogSettingsActivity : Activity</ID>
@@ -114,7 +43,5 @@
     <ID>TooManyFunctions:SofatypeImeService.kt$SofatypeImeService : InputMethodService</ID>
     <ID>TooManyFunctions:SymbolsLayout.kt$SymbolsLayout</ID>
     <ID>TooManyFunctions:UpdateReleaseParser.kt$UpdateReleaseParser$Parser</ID>
-    <ID>UseCheckOrError:WsFrame.kt$WsMessageAssembler$throw IllegalStateException("无消息类型")</ID>
-    <ID>VariableNaming:SofatypeImeService.kt$SofatypeImeService$private val DPAD_DIRECTIONS = mapOf( KeyEvent.KEYCODE_DPAD_LEFT to FocusDirection.LEFT, KeyEvent.KEYCODE_DPAD_RIGHT to FocusDirection.RIGHT, KeyEvent.KEYCODE_DPAD_UP to FocusDirection.UP, KeyEvent.KEYCODE_DPAD_DOWN to FocusDirection.DOWN, )</ID>
   </CurrentIssues>
 </SmellBaseline>

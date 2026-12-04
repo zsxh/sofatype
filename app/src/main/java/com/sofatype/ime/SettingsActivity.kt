@@ -286,6 +286,7 @@ class SettingsActivity : Activity() {
             .apply()
     }
 
+    @Suppress("ReturnCount")
     private fun handlePreImeKey(event: KeyEvent): Boolean {
         if (lastImeShown == true) return false
         val route = SettingsKeyRouter.route(event.keyCode)
@@ -331,7 +332,7 @@ class SettingsActivity : Activity() {
         }
     }
 
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         handleBackForExit("默认 BACK")
     }
@@ -396,6 +397,7 @@ class SettingsActivity : Activity() {
             is UpdateCheckResult.Failed -> "result=FAILED reason=${result.reason} http=${result.httpStatus ?: "-"}"
         }
 
+    @Suppress("EmptyCatchBlock", "SwallowedException")
     private fun startDownload() {
         val release = latestRelease ?: return
         val generation = ++ioGeneration
@@ -433,6 +435,7 @@ class SettingsActivity : Activity() {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun submitSessionInstall(file: File) {
         val generation = ++ioGeneration
         applyState(UiState.PREPARING_INSTALL)
@@ -480,7 +483,7 @@ class SettingsActivity : Activity() {
         }
     }
 
-    @Suppress("SetWorldReadable")
+    @Suppress("SetWorldReadable", "TooGenericExceptionCaught")
     private fun launchUiChannelInstall(release: UpdateRelease, file: File) {
         val generation = ++ioGeneration
         val beforeCode = readVersionCode()
@@ -520,6 +523,7 @@ class SettingsActivity : Activity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun uiChannelInstallIntent(file: File): Intent =
         Intent(Intent.ACTION_INSTALL_PACKAGE)
             .setData(Uri.fromFile(file))

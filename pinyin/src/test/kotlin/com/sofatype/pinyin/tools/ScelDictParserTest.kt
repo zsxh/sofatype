@@ -7,9 +7,9 @@ import java.io.ByteArrayInputStream
 
 class ScelDictParserTest {
 
-    private val TAG_ECS_STRING = "ECS" + 0x01.toChar()
+    private val tagEcsString = "ECS" + 0x01.toChar()
 
-    private val TAG_DCS_STRING = "DCS" + 0x01.toChar()
+    private val tagDcsString = "DCS" + 0x01.toChar()
 
     private fun utf16(text: String): ByteArray = text.toByteArray(Charsets.UTF_16LE)
 
@@ -70,7 +70,7 @@ class ScelDictParserTest {
     @Test
     fun `新格式 ECS 头解析词条拼音与词频`() {
         val bytes = scelFile(
-            TAG_ECS_STRING,
+            tagEcsString,
             false,
             listOf("a", "bao", "bin"),
             listOf(
@@ -94,7 +94,7 @@ class ScelDictParserTest {
     @Test
     fun `DCS 头与同音词组 same 大于一解析`() {
         val bytes = scelFile(
-            TAG_DCS_STRING,
+            tagDcsString,
             false,
             listOf("a", "ba"),
             listOf(wordBlock(2, listOf(0, 1), listOf("阿八" to 300, "阿爸" to 200))),
@@ -127,7 +127,7 @@ class ScelDictParserTest {
     fun `词表后的附加区不并入并如实计数`() {
         val trailing = u16(33) + ByteArray(18)
         val bytes = scelFile(
-            TAG_ECS_STRING,
+            tagEcsString,
             false,
             listOf("a"),
             listOf(wordBlock(1, listOf(0), listOf("啊" to 10))),
@@ -143,7 +143,7 @@ class ScelDictParserTest {
         val badWord = u16(1) + u16(4) + u16(0) + u16(0) +
             u16(4) + byteArrayOf(0x00, 0xD9.toByte(), 0x61, 0x00) + u16(10) + ByteArray(10)
         val bytes = scelFile(
-            TAG_ECS_STRING,
+            tagEcsString,
             false,
             listOf("a"),
             listOf(

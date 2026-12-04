@@ -46,8 +46,8 @@ object ScelDictParser {
         val table = HashMap<Int, String>(pinyinCount)
         repeat(pinyinCount) {
             require(pos + 4 <= data.size) { "拼音表越界（偏移 $pos）" }
-            val index = readU16(data, pos).toInt()
-            val len = readU16(data, pos + 2).toInt()
+            val index = readU16(data, pos)
+            val len = readU16(data, pos + 2)
             require(len in 1..MAX_PINYIN_BYTES) { "拼音长度非法（$len，偏移 $pos）" }
             require(pos + 4 + len <= data.size) { "拼音表越界（偏移 $pos）" }
             table[index] = decodeUtf16(data, pos + 4, len)
@@ -57,14 +57,14 @@ object ScelDictParser {
         val words = ArrayList<Word>()
         var skipped = 0
         while (pos + 4 <= data.size) {
-            val same = readU16(data, pos).toInt()
-            val wordBytes = readU16(data, pos + 2).toInt()
+            val same = readU16(data, pos)
+            val wordBytes = readU16(data, pos + 2)
             val invalid = same <= 0 || same > MAX_GROUP_SAME ||
                 wordBytes <= 0 || wordBytes % 2 != 0 || wordBytes > MAX_WORD_BYTES ||
                 pos + 4 + wordBytes > data.size
             if (invalid) break
             val syllableCount = wordBytes / 2
-            val syllableIds = IntArray(syllableCount) { i -> readU16(data, pos + 4 + i * 2).toInt() }
+            val syllableIds = IntArray(syllableCount) { i -> readU16(data, pos + 4 + i * 2) }
             if (syllableIds.any { it !in table }) break
             val syllables = syllableIds.map { table.getValue(it) }
             var groupPos = pos + 4 + wordBytes
@@ -75,18 +75,18 @@ object ScelDictParser {
                     groupBroken = true
                     return@repeat
                 }
-                val wordLenAgain = readU16(data, groupPos).toInt()
+                val wordLenAgain = readU16(data, groupPos)
                 if (wordLenAgain != wordBytes) {
                     groupBroken = true
                     return@repeat
                 }
-                val extLen = readU16(data, groupPos + 2 + wordBytes).toInt()
+                val extLen = readU16(data, groupPos + 2 + wordBytes)
                 if (extLen < 0 || extLen > MAX_EXT_BYTES || groupPos + 4 + wordBytes + extLen > data.size) {
                     groupBroken = true
                     return@repeat
                 }
                 val extStart = groupPos + 4 + wordBytes
-                val freq = if (extLen >= 2) readU16(data, extStart).toInt() else 0
+                val freq = if (extLen >= 2) readU16(data, extStart) else 0
                 val rawWord = data.decodeSlice(groupPos + 2, wordBytes)
                 if (rawWord == null) {
                     skipped++
@@ -111,6 +111,7 @@ object ScelDictParser {
         else -> throw IllegalArgumentException("非 scel 词库文件（魔数不符）：${data.size} 字节")
     }
 
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun ByteArray.decodeSlice(offset: Int, length: Int): String? = try {
         strictUtf16.decode(java.nio.ByteBuffer.wrap(this, offset, length)).toString()
     } catch (e: Exception) {

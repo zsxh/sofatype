@@ -39,6 +39,7 @@ class PairingSession(
         if (paired) onPairedSessionClosed()
     }
 
+    @Suppress("ReturnCount")
     override fun onTextMessage(text: String): WsReply {
         val fields = try {
             MinimalJson.parseTopLevelObjectTyped(text)

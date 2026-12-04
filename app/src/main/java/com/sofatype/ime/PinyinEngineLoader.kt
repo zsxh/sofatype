@@ -63,6 +63,7 @@ class PinyinEngineLoader(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     internal fun loadAndActivate(assetPath: String, scope: String) {
         val data = try {
             openAsset(assetPath).use { DictFormat.read(it) }
@@ -95,6 +96,7 @@ class PinyinEngineLoader(
         onEngineReady(SCOPE_FULL, engine.entryCount)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun loadHotDicts(): List<DictData> {
         if (hotAssetPaths.isEmpty()) return emptyList()
         val loaded = ArrayList<DictData>(hotAssetPaths.size)

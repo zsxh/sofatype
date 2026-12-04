@@ -436,6 +436,7 @@ class SofatypeImeService : InputMethodService() {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun commitRemoteText(text: String): Boolean {
         val ic = currentInputConnection
         if (ic == null) {
@@ -542,8 +543,9 @@ class SofatypeImeService : InputMethodService() {
         }
     }
 
+    @Suppress("ComplexCondition", "ReturnCount")
     private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean {
-        trace("onKeyDown keyCode=$keyCode action=${ev.action} focus=${(keyboardView?.findFocus() as? View)?.tag}")
+        trace("onKeyDown keyCode=$keyCode action=${ev.action} focus=${keyboardView?.findFocus()?.tag}")
 
         if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) {
             cancelDeleteRepeat()
@@ -587,7 +589,7 @@ class SofatypeImeService : InputMethodService() {
                 return super.onKeyDown(keyCode, ev)
             }
             if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) {
-                val currentId = (keyboardView?.findFocus() as? View)?.tag as? String
+                val currentId = keyboardView?.findFocus()?.tag as? String
                 if (currentId != null) {
                     when {
                         currentId == GuideCard.BUTTON_TAG -> handleGuideButtonDirection(direction)
@@ -667,6 +669,7 @@ class SofatypeImeService : InputMethodService() {
         return super.onKeyDown(keyCode, ev)
     }
 
+    @Suppress("ReturnCount")
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (event != null && keyCode.isConfirmKey()) {
             if (!isInputViewShown() && !confirmWakeSessionActive()) {
@@ -1245,7 +1248,7 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private fun selectCandidate(word: String) {
-        val focusTag = (keyboardView?.findFocus() as? View)?.tag as? String
+        val focusTag = keyboardView?.findFocus()?.tag as? String
         composer.reset()
         commitText(word)
         refreshCandidatesBar()
@@ -1484,7 +1487,7 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private fun armDeleteRepeatForFocusedKey() {
-        val focusId = (keyboardView?.findFocus() as? View)?.tag as? String ?: return
+        val focusId = keyboardView?.findFocus()?.tag as? String ?: return
         val focusedKey = when (keyboardMode) {
             KeyboardMode.LETTERS -> KeyboardLayout.keyById[focusId]
 
@@ -1664,6 +1667,7 @@ class SofatypeImeService : InputMethodService() {
         KeyIcon.CURSOR_LEFT, KeyIcon.CURSOR_RIGHT -> R.dimen.ime_icon_cursor
     }
 
+    @Suppress("VariableNaming")
     private val DPAD_DIRECTIONS = mapOf(
         KeyEvent.KEYCODE_DPAD_LEFT to FocusDirection.LEFT,
         KeyEvent.KEYCODE_DPAD_RIGHT to FocusDirection.RIGHT,

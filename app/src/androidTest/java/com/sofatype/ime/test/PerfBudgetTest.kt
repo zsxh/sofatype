@@ -56,7 +56,7 @@ class PerfBudgetTest {
         val line = "11-20 10:00:00.000  1000  1000 D PerfTrace: key_feedback seq=1 durationMs=42.500"
         val parsed = s.parseLine(line)
         check(parsed != null && parsed.span == s.SPAN_KEY_FEEDBACK && parsed.seq == 1) { "synthetic 行应可解析：$parsed" }
-        check(Math.abs(parsed!!.durationMs - 42.5) < 1e-9) { "synthetic 耗时应为 42.5：${parsed.durationMs}" }
+        check(Math.abs(parsed.durationMs - 42.5) < 1e-9) { "synthetic 耗时应为 42.5：${parsed.durationMs}" }
         val cand = s.parseLine("11-20 10:00:00.000  1000  1000 D PerfTrace: candidate_refresh seq=2 durationMs=18.000 total=10 pages=1")
         check(cand?.extra?.get("total") == "10" && cand.extra["pages"] == "1") { "synthetic candidate 行应可解析：$cand" }
         val ws = s.parseLine("11-20 10:00:00.000  1000  1000 D PerfTrace: ws_commit seq=3 durationMs=120.000 committed=true")

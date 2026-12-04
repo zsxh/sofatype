@@ -34,6 +34,7 @@ class RemotePortPolicy(
         { min, max -> ThreadLocalRandom.current().nextInt(min, max + 1) },
 ) {
 
+    @Suppress("ReturnCount")
     fun resolve(bind: (Int) -> PortBindAttempt): PortAssignment {
         val persisted = persistence.read()?.takeIf { it in MIN_PORT..MAX_PORT }
         if (persisted != null) {

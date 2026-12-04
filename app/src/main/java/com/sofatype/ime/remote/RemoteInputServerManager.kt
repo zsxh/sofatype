@@ -389,6 +389,7 @@ object RemoteInputServerManager {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun loadMainPage(context: Context): ByteArray {
         mainPageCache?.let { return it }
         return try {

@@ -2,6 +2,7 @@ package com.sofatype.ime.remote
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -111,22 +112,16 @@ class WsFrameCodecTest {
 
     @Test
     fun truncatedHeaderThrowsEof() {
-        try {
+        assertThrows(EOFException::class.java) {
             decode(byteArrayOf(0x81.toByte()))
-        } catch (e: EOFException) {
-            return
         }
-        throw AssertionError("应抛出 EOFException")
     }
 
     @Test
     fun truncatedPayloadThrowsEof() {
-        try {
+        assertThrows(EOFException::class.java) {
             decode(byteArrayOf(0x81.toByte(), 0x85.toByte(), 0x01, 0x02, 0x03, 0x04, 0x41))
-        } catch (e: EOFException) {
-            return
         }
-        throw AssertionError("应抛出 EOFException")
     }
 
     @Test

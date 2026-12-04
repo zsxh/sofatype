@@ -137,6 +137,7 @@ class PinyinEngine private constructor(
     private fun isRetroflexInitial(syllable: String): Boolean =
         syllable[1] == 'h' && (syllable[0] == 'z' || syllable[0] == 'c' || syllable[0] == 's')
 
+    @Suppress("ComplexCondition")
     private fun accumulateMatch(matches: HashMap<Int, Pair<Double, Int>>, entry: DictData.Entry, entryIndex: Int) {
         val prev = matches[entry.wordId]
         if (prev == null || entry.freq > prev.first || (entry.freq == prev.first && entryIndex < prev.second)) {

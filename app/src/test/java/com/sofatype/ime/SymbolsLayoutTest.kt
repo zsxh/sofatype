@@ -315,11 +315,17 @@ class SymbolsLayoutTest {
                         }
                         assertTrue("键 $keyId $dir 目标 $next 应落在方向侧同线", target != null)
                         val between = if (horizontal) {
-                            if (delta > 0) (from.second + 1) until target!!.second
-                            else (target!!.second + 1) until from.second
+                            if (delta > 0) {
+                                (from.second + 1) until target!!.second
+                            } else {
+                                (target!!.second + 1) until from.second
+                            }
                         } else {
-                            if (delta > 0) (from.first + 1) until target!!.first
-                            else (target!!.first + 1) until from.first
+                            if (delta > 0) {
+                                (from.first + 1) until target!!.first
+                            } else {
+                                (target!!.first + 1) until from.first
+                            }
                         }.map { if (horizontal) from.first to it else it to from.second }
                         assertTrue(
                             "键 $keyId $dir 与目标 $next 之间不得夹实键（不跳变）",

@@ -49,6 +49,7 @@ object MinimalJson {
         return out.toString()
     }
 
+    @Suppress("TooManyFunctions")
     private class Parser(private val text: String) {
         private var pos = 0
 
@@ -125,14 +126,16 @@ object MinimalJson {
                 'n' -> '\n'
                 'r' -> '\r'
                 't' -> '\t'
-                'u' -> {
-                    if (pos + 4 > text.length) throw JsonParseException("\\u 转义截断")
-                    val hex = text.substring(pos, pos + 4)
-                    pos += 4
-                    (hex.toIntOrNull(16) ?: throw JsonParseException("\\u 转义非十六进制：$hex")).toChar()
-                }
+                'u' -> readUnicodeEscape()
                 else -> throw JsonParseException("非法转义字符：\\$c")
             }
+        }
+
+        private fun readUnicodeEscape(): Char {
+            if (pos + 4 > text.length) throw JsonParseException("\\u 转义截断")
+            val hex = text.substring(pos, pos + 4)
+            pos += 4
+            return (hex.toIntOrNull(16) ?: throw JsonParseException("\\u 转义非十六进制：$hex")).toChar()
         }
 
         private fun parseLiteral(expected: String): String {
@@ -153,6 +156,13 @@ object MinimalJson {
                 in '1'..'9' -> while (pos < text.length && text[pos] in '0'..'9') pos++
                 else -> throw JsonParseException("位置 $pos：非法数字")
             }
+            skipFraction()
+            skipExponent()
+            if (pos == start) throw JsonParseException("位置 $start：非法数字")
+            return text.substring(start, pos)
+        }
+
+        private fun skipFraction() {
             if (pos < text.length && text[pos] == '.') {
                 pos++
                 if (pos >= text.length || text[pos] !in '0'..'9') {
@@ -160,6 +170,9 @@ object MinimalJson {
                 }
                 while (pos < text.length && text[pos] in '0'..'9') pos++
             }
+        }
+
+        private fun skipExponent() {
             if (pos < text.length && (text[pos] == 'e' || text[pos] == 'E')) {
                 pos++
                 if (pos < text.length && (text[pos] == '+' || text[pos] == '-')) pos++
@@ -168,8 +181,6 @@ object MinimalJson {
                 }
                 while (pos < text.length && text[pos] in '0'..'9') pos++
             }
-            if (pos == start) throw JsonParseException("位置 $start：非法数字")
-            return text.substring(start, pos)
         }
 
         private fun expect(expected: Char) {

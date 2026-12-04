@@ -409,7 +409,8 @@ class PairingSessionTest {
             onPaired = { name, type, key -> paired.add(Triple(name, type, key)) },
         )
         session.onTextMessage(
-            """{"type":"hello","token":"${store.issue()}","deviceName":"微信内置","deviceType":"wechat","deviceKey":"0f52-uuid-a"}""",
+            """{"type":"hello","token":"${store.issue()}",""" +
+                """"deviceName":"微信内置","deviceType":"wechat","deviceKey":"0f52-uuid-a"}""",
         )
         assertEquals(1, paired.size)
         assertEquals("微信内置", paired[0].first)
@@ -634,7 +635,7 @@ class PairingSessionTest {
         val reply = session.onTextMessage(helloJson(staleToken))
         assertTrue(reply is WsReply.TextThenClose)
         assertEquals(PairingSession.CLOSE_POLICY_REJECTED, (reply as WsReply.TextThenClose).closeCode)
-        assertTrue((reply as WsReply.TextThenClose).text.contains(""""connected":false"""))
+        assertTrue(reply.text.contains(""""connected":false"""))
         assertEquals(fresh, store.peek())
         assertTrue("当前会话新 token 不受旧 token 失败影响", session.onTextMessage(helloJson(fresh)) is WsReply.Text)
     }
@@ -650,7 +651,7 @@ class PairingSessionTest {
         val replay = session.onTextMessage(helloJson(first))
         assertTrue(replay is WsReply.TextThenClose)
         assertEquals(PairingSession.CLOSE_POLICY_REJECTED, (replay as WsReply.TextThenClose).closeCode)
-        assertTrue((replay as WsReply.TextThenClose).text.contains(""""connected":false"""))
+        assertTrue(replay.text.contains(""""connected":false"""))
         val nextSession = newSession(store)
         assertTrue("滚动新码可正常配对", nextSession.onTextMessage(helloJson(rolled)) is WsReply.Text)
     }

@@ -95,6 +95,7 @@ class LogSettingsActivity : Activity() {
         super.onDestroy()
     }
 
+    @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         finish()
     }
