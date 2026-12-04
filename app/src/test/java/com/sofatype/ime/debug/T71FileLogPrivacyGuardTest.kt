@@ -79,8 +79,8 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `ImeKeyTrace 门控放宽为 debug 或开关开启`() {
-        val text = mainSource("SofatypeImeService.kt")
-        val traceStart = text.indexOf("private fun trace(message: String)")
+        val text = mainSource("ImeTrace.kt")
+        val traceStart = text.indexOf("fun d(message: String)")
         assertTrue("trace 定义缺失", traceStart >= 0)
         val traceBody = text.substring(traceStart, text.indexOf("}", traceStart) + 1)
 
@@ -118,12 +118,14 @@ class T71FileLogPrivacyGuardTest {
 
     @Test
     fun `现有日志点文案迁移后原样保留`() {
-        val ime = mainSource("SofatypeImeService.kt")
-        assertTrue(ime.contains("Timber.tag(TRACE_TAG).d(message)"))
+        val traceHub = mainSource("ImeTrace.kt")
+        assertTrue(traceHub.contains("Timber.tag(TRACE_TAG).d(message)"))
 
-        assertTrue(ime.contains("trace(\"pinyin engine ready scope="))
-        assertTrue(ime.contains("trace(\"pinyin engine load failed scope="))
-        assertTrue(ime.contains("\"远程上屏写入失败：\${t.javaClass.simpleName}\""))
+        val ime = mainSource("SofatypeImeService.kt")
+        assertTrue(ime.contains("ImeTrace.d(\"pinyin engine ready scope="))
+        assertTrue(ime.contains("ImeTrace.d(\"pinyin engine load failed scope="))
+        val remoteController = mainSource("RemoteModeController.kt")
+        assertTrue(remoteController.contains("\"远程上屏写入失败：\${t.javaClass.simpleName}\""))
 
         val manager = mainSource("remote/RemoteInputServerManager.kt")
         assertTrue(manager.contains("Timber.tag(TAG).i(\"远程输入服务已启动："))
@@ -146,8 +148,8 @@ class T71FileLogPrivacyGuardTest {
         assertTrue(writer.contains("\"日志文件写入失败，降级停写："))
 
         val ime = mainSource("SofatypeImeService.kt")
-        assertTrue(ime.contains("trace(\"onCreate\")"))
-        assertTrue(ime.contains("trace(\"onDestroy\")"))
+        assertTrue(ime.contains("ImeTrace.d(\"onCreate\")"))
+        assertTrue(ime.contains("ImeTrace.d(\"onDestroy\")"))
     }
 
     @Test

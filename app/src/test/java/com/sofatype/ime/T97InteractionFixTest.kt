@@ -1,6 +1,8 @@
 package com.sofatype.ime
 
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,10 +13,12 @@ class T97InteractionFixTest {
     private fun mainSource(path: String): String =
         File("src/main/$path").readText()
 
-    private val service: String get() = mainSource("java/com/sofatype/ime/SofatypeImeService.kt")
+    private val sessionController: String get() = mainSource("java/com/sofatype/ime/InputSessionController.kt")
 
-    private fun serviceBody(signature: String): String =
-        service.substringAfter(signature).substringBefore("\n    }")
+    private val executorSource: String get() = mainSource("java/com/sofatype/ime/KeyActionExecutor.kt")
+
+    private fun executorBody(signature: String): String =
+        executorSource.substringAfter(signature).substringBefore("\n    }")
 
     @Test
     fun `退格策略_选区最优先`() {
@@ -70,7 +74,8 @@ class T97InteractionFixTest {
 
     @Test
     fun `deleteBackward接线策略分发与三种删除原语`() {
-        val body = serviceBody("private fun deleteBackward()")
+        val body = sessionController.substringAfter("private fun deleteBackward()")
+            .substringBefore("\n    }")
         assertTrue("deleteBackward 须走 BackspacePolicy.resolve 分发", body.contains("BackspacePolicy.resolve("))
         assertTrue("选区分支须清选区（commitText 空串）", body.contains("ic.commitText(\"\", 1)"))
         assertTrue("删前分支须 deleteSurroundingText(1, 0)", body.contains("ic.deleteSurroundingText(1, 0)"))
@@ -90,7 +95,8 @@ class T97InteractionFixTest {
 
     @Test
     fun `组合态删除优先删composer后走deleteBackward`() {
-        val body = serviceBody("private fun performDelete()")
+        val body = sessionController.substringAfter("fun performDelete()")
+            .substringBefore("\n    }")
         val composerIdx = body.indexOf("composer.composition.isNotEmpty()")
         val composerDelIdx = body.indexOf("composer.deleteLastLetter()")
         val fallbackIdx = body.indexOf("deleteBackward()")
@@ -102,7 +108,7 @@ class T97InteractionFixTest {
 
     @Test
     fun `进符号键盘焦点落返回键`() {
-        val body = serviceBody("private fun switchKeyboardMode(mode: KeyboardMode)")
+        val body = executorBody("fun switchKeyboardMode(mode: KeyboardMode)")
         val symbolsIdx = body.indexOf("KeyboardMode.SYMBOLS -> SymbolsLayout.BACK_ID")
         assertTrue("进符号键盘焦点目标 = [返回] 键（SymbolsLayout.BACK_ID）", symbolsIdx >= 0)
         val rebuildIdx = body.indexOf("rebuildKeys(")
@@ -113,7 +119,7 @@ class T97InteractionFixTest {
 
     @Test
     fun `回字母键盘焦点落123键`() {
-        val body = serviceBody("private fun switchKeyboardMode(mode: KeyboardMode)")
+        val body = executorBody("fun switchKeyboardMode(mode: KeyboardMode)")
         assertTrue(
             "回字母键盘焦点目标 = [123_!] 键（KeyboardLayout.SYMBOLS_ENTRY_KEY_ID）",
             body.contains("KeyboardMode.LETTERS -> KeyboardLayout.SYMBOLS_ENTRY_KEY_ID"),
@@ -148,7 +154,7 @@ class T97InteractionFixTest {
 
     @Test
     fun `布局切换保留组合态落定不丢内容`() {
-        val body = serviceBody("private fun switchKeyboardMode(mode: KeyboardMode)")
+        val body = executorBody("fun switchKeyboardMode(mode: KeyboardMode)")
         val finishIdx = body.indexOf("finishComposition()")
         val modeIdx = body.indexOf("keyboardMode = mode")
         assertTrue(
@@ -175,9 +181,9 @@ class T97InteractionFixTest {
         assertEquals(KeyAction.CursorRight, right.action)
         assertEquals("光标右移", right.contentDescription)
 
-        val executeBody = serviceBody("private fun execute(key: Key)")
-        val leftIdx = executeBody.indexOf("KeyAction.CursorLeft -> moveCursor(-1)")
-        val rightIdx = executeBody.indexOf("KeyAction.CursorRight -> moveCursor(1)")
+        val executeBody = executorBody("fun execute(key: Key)")
+        val leftIdx = executeBody.indexOf("KeyAction.CursorLeft -> inputSessionController.moveCursor(-1)")
+        val rightIdx = executeBody.indexOf("KeyAction.CursorRight -> inputSessionController.moveCursor(1)")
         assertTrue("执行层光标左移行为 = moveCursor(-1)", leftIdx >= 0)
         assertTrue("执行层光标右移行为 = moveCursor(1)", rightIdx >= 0)
     }
@@ -201,9 +207,14 @@ class T97InteractionFixTest {
         assertEquals("删除", byId.getValue("backspace").contentDescription)
         assertEquals("删除", symbolsById.getValue("delete").contentDescription)
 
-        val delIdx = service.indexOf("if (keyCode == KeyEvent.KEYCODE_DEL)")
-        val delBody = service.substring(delIdx, service.indexOf("return super.onKeyDown", delIdx))
-        assertTrue("KEYCODE_DEL 显示态组合态删除分支保留", delBody.contains("performDelete()"))
+        val h = KeyRoutingHarness(inputViewShown = true)
+        h.currentIc = h.fakeInputConnection()
+        assertTrue(
+            "KEYCODE_DEL 显示态（中文 + 字母板 + 非远程）消费并触发删除",
+            h.dispatchDown(KeyEvent.KEYCODE_DEL, action = KeyEvent.ACTION_DOWN),
+        )
+        assertFalse(h.trace.contains("superKeyDown"))
+        assertTrue(h.trace.contains("ic.getSelectedText"))
     }
 
     @Test

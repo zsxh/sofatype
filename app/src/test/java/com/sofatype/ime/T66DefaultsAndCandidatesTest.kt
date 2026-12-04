@@ -11,16 +11,22 @@ class T66DefaultsAndCandidatesTest {
         File("src/main/$path").readText()
 
     private val service: String get() = mainSource("java/com/sofatype/ime/SofatypeImeService.kt")
+    private val controller: String get() = mainSource("java/com/sofatype/ime/CandidatesBarController.kt")
     private val dimens: String get() = mainSource("res/values/dimens.xml")
     private val colors: String get() = mainSource("res/values/colors.xml")
     private val keyboardLayoutXml: String get() = mainSource("res/layout/ime_keyboard.xml")
 
-    private fun serviceBody(signature: String): String =
-        service.substringAfter(signature).substringBefore("\n    }")
+    private fun controllerBody(signature: String): String =
+        controller.substringAfter(signature).substringBefore("\n    }")
+
+    private val executor: String get() = mainSource("java/com/sofatype/ime/KeyActionExecutor.kt")
+
+    private fun executorBody(signature: String): String =
+        executor.substringAfter(signature).substringBefore("\n    }")
 
     @Test
     fun `进入符号键盘角态随入口模式`() {
-        val switch = serviceBody("private fun switchKeyboardMode(mode: KeyboardMode)")
+        val switch = executorBody("fun switchKeyboardMode(mode: KeyboardMode)")
         assertTrue(
             "进符号键盘须按语言模式赋角态（中文 → 全角）",
             switch.contains("LanguageMode.CHINESE -> SymbolsWidth.FULL_WIDTH"),
@@ -29,7 +35,7 @@ class T66DefaultsAndCandidatesTest {
             "进符号键盘须按语言模式赋角态（英文 → 半角）",
             switch.contains("LanguageMode.ENGLISH -> SymbolsWidth.HALF_WIDTH"),
         )
-        val widthAssignIdx = switch.indexOf("symbolsWidth = when (languageMode)")
+        val widthAssignIdx = switch.indexOf("session.symbolsWidth = when (session.languageMode)")
         val offsetIdx = switch.indexOf("symbolsWindowOffset = 0")
         val rebuildIdx = switch.indexOf("rebuildKeys(")
         assertTrue("角态赋值须先于窗口复位与键区重建", widthAssignIdx >= 0 && offsetIdx > widthAssignIdx && rebuildIdx > offsetIdx)
@@ -52,26 +58,28 @@ class T66DefaultsAndCandidatesTest {
 
         assertTrue(
             "候选分页须走 CandidatePager（页区间 = 全局下标，坑 10 相对坐标系消除）",
-            service.contains("CandidatePager.paginate("),
+            controller.contains("CandidatePager.paginate("),
         )
-        val bind = serviceBody("private fun bindCandidates()")
+        val bind = controllerBody("fun bindCandidates()")
         assertTrue(
             "分页可用宽度须扣除两端箭头占位（决策 53 箭头固定候选框两侧）",
             bind.contains("candidateArrowReservedPx()"),
         )
-        val render = serviceBody("private fun renderCandidatesRow()")
+        val render = controllerBody("fun renderCandidatesRow()")
         assertTrue(
             "候选行结构 = 左箭头 + 当前页 chips + 弹性占位 + 右箭头（画板 2）",
             render.contains("createCandArrowView()") && render.contains("1f"),
         )
-        val handleRow = serviceBody(
-            "private fun handleCandidateRowDirection(currentId: String, direction: FocusDirection)"
-        )
+        val handleRow = mainSource("java/com/sofatype/ime/FocusMoveHandler.kt")
+            .substringAfter("fun handleCandidateRowDirection(currentId: String, direction: FocusDirection)")
+            .substringBefore("\n    }")
         assertTrue(
             "候选行方向导航须走 CandidatePager.move（页缘翻页）",
-            handleRow.contains("CandidatePager.move(index, direction, candPages)"),
+            handleRow.contains("CandidatePager.move(index, direction, session.candPages)"),
         )
-        val flip = serviceBody("private fun flipCandidatePage(page: Int, focusGlobalIndex: Int)")
+        val flip = mainSource("java/com/sofatype/ime/FocusMoveHandler.kt")
+            .substringAfter("private fun flipCandidatePage(page: Int, focusGlobalIndex: Int)")
+            .substringBefore("\n    }")
         val renderIdx = flip.indexOf("renderCandidatesRow()")
         val focusIdx = flip.indexOf("focusCandidateChip(focusGlobalIndex)")
         assertTrue(
@@ -82,7 +90,7 @@ class T66DefaultsAndCandidatesTest {
 
     @Test
     fun `翻页箭头为装饰件不进焦点链且明暗表可翻页性`() {
-        val arrow = serviceBody("private fun createCandArrowView()")
+        val arrow = controllerBody("private fun createCandArrowView()")
         assertTrue(
             "箭头须无障碍不标注（决策 53：aria-hidden 同义，不进无障碍树）",
             arrow.contains("contentDescription = null") &&
@@ -95,17 +103,18 @@ class T66DefaultsAndCandidatesTest {
         assertTrue(
             "箭头键面为 < > 字符样式（决策 53 / 画板 2）",
             arrow.contains("Typeface.BOLD") &&
-                service.contains("left.text = \"<\"") &&
-                service.contains("right.text = \">\""),
+                controller.contains("left.text = \"<\"") &&
+                controller.contains("right.text = \">\""),
         )
-        val refresh = serviceBody("private fun refreshCandArrowAppearance()")
+        val refresh = controllerBody("private fun refreshCandArrowAppearance()")
         assertTrue(
             "可翻页方向提亮 #E8EEF5（text_body）、不可翻变暗 rgba(232,239,246,.35)（text_hint_faint）",
             refresh.contains("R.color.text_body") && refresh.contains("R.color.text_hint_faint"),
         )
         assertTrue(
             "可翻页判定随当前页号（回翻 = 页号 > 0、后翻 = 页号 < 末页）",
-            refresh.contains("candPage > 0") && refresh.contains("candPage < candPages.size - 1"),
+            refresh.contains("session.candPage > 0") &&
+                refresh.contains("session.candPage < session.candPages.size - 1"),
         )
 
         assertTrue(dimens.contains("<dimen name=\"ime_cand_arrow_text\">15sp</dimen>"))
@@ -115,10 +124,10 @@ class T66DefaultsAndCandidatesTest {
 
     @Test
     fun `空格选中当前页第一候选`() {
-        val space = serviceBody("KeyAction.Space -> {").substringBefore("\n    }")
+        val space = executorBody("private fun executeSpace()")
         assertTrue(
             "空格选词须取当前页页首候选（candPages[candPage].first）",
-            space.contains("candPages.getOrNull(candPage)?.first") &&
+            space.contains("session.candPages.getOrNull(session.candPage)?.first") &&
                 space.contains("pageFirstCandidate"),
         )
         assertFalse(
@@ -133,12 +142,12 @@ class T66DefaultsAndCandidatesTest {
 
     @Test
     fun `候选集变化复位页号回首页`() {
-        val bind = serviceBody("private fun bindCandidates()")
+        val bind = controllerBody("fun bindCandidates()")
         assertTrue(
             "候选装载须先复位页态（候选集变化即回首页，决策 53）",
             bind.contains("resetCandidatePageState()"),
         )
-        val refresh = serviceBody("private fun refreshCandidatesBar()")
+        val refresh = controllerBody("fun refreshCandidatesBar()")
         assertTrue(
             "候选清空路径须同步复位页态",
             refresh.contains("resetCandidatePageState()"),

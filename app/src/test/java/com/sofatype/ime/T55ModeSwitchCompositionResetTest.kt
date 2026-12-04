@@ -7,19 +7,22 @@ import java.io.File
 
 class T55ModeSwitchCompositionResetTest {
 
-    private val serviceSource: String =
-        File("src/main/java/com/sofatype/ime/SofatypeImeService.kt").readText()
+    private fun sessionBody(signature: String): String =
+        File("src/main/java/com/sofatype/ime/InputSessionController.kt").readText()
+            .substringAfter(signature)
+            .substringBefore("\n    }")
 
-    private fun serviceBody(signature: String): String =
-        serviceSource.substringAfter(signature).substringBefore("\n    }")
+    private val executorSource: String =
+        File("src/main/java/com/sofatype/ime/KeyActionExecutor.kt").readText()
+
+    private fun executorBody(signature: String): String =
+        executorSource.substringAfter(signature).substringBefore("\n    }")
 
     private val toggleCaseBody: String =
-        serviceSource.substringAfter("KeyAction.ToggleCase -> {")
-            .substringBefore("KeyAction.OpenSymbols")
+        executorBody("private fun executeToggleCase()")
 
     private val toggleLanguageBody: String =
-        serviceSource.substringAfter("KeyAction.ToggleLanguage -> {")
-            .substringBefore("private fun switchKeyboardMode")
+        executorBody("private fun executeToggleLanguage()")
 
     @Test
     fun `大小写键不再承载语言切换`() {
@@ -31,7 +34,7 @@ class T55ModeSwitchCompositionResetTest {
             "ToggleCase 分支不得再取消组合态（中文态无[⇧]键位，该键位为分词键）",
             toggleCaseBody.contains("cancelComposition"),
         )
-        val flipIdx = toggleCaseBody.indexOf("caseState = if (caseState == CaseState.UPPER)")
+        val flipIdx = toggleCaseBody.indexOf("session.caseState = if (session.caseState == CaseState.UPPER)")
         val applyIdx = toggleCaseBody.indexOf("applyCaseState()")
         assertTrue(
             "英文态纯大小写翻转须保留（FR-A3）",
@@ -62,7 +65,7 @@ class T55ModeSwitchCompositionResetTest {
 
     @Test
     fun `cancelComposition先清空区间再终结且复位成对`() {
-        val body = serviceBody("private fun cancelComposition()")
+        val body = sessionBody("fun cancelComposition()")
         val setEmptyIdx = body.indexOf("setComposingText(\"\", 1)")
         val finishIdx = body.indexOf("finishComposingText()")
         val resetIdx = body.indexOf("composer.reset()")

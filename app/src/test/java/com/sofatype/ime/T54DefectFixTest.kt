@@ -108,13 +108,14 @@ class T54DefectFixTest {
             service.contains("requestShowSelf(0)"),
         )
         assertTrue(
-            "隐藏态 BACK 透传保留（拍板 1）",
-            service.contains("return super.onKeyDown(keyCode, ev)"),
+            "隐藏态 BACK 透传保留（拍板 1）：服务壳 onKeyDown 空事件透传 + 路由器 super 接线",
+            service.contains("return super.onKeyDown(keyCode, event)") &&
+                service.contains("superFallback = { super.onKeyDown(keyCode, ev) }"),
         )
         assertTrue(
-            "T38 两窗接线保留（shouldVetoShowRequest / shouldSwallowConfirmKey）",
+            "T38 两窗接线保留（shouldVetoShowRequest 在服务 / shouldSwallowConfirmKey 在路由器）",
             service.contains("showGuard.shouldVetoShowRequest(") &&
-                service.contains("showGuard.shouldSwallowConfirmKey("),
+                mainSource("KeyEventRouter.kt").contains("showGuard.shouldSwallowConfirmKey("),
         )
     }
 }

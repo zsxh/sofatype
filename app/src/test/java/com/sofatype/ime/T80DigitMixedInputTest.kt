@@ -1,5 +1,6 @@
 package com.sofatype.ime
 
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -75,32 +76,25 @@ class T80DigitMixedInputTest {
         assertEquals("x", composer.composition)
     }
 
-    private fun mainSource(name: String): String =
-        File("src/main/java/com/sofatype/ime/$name").readText()
-
-    private fun stripLineComments(source: String): String =
-        source.lines().joinToString("\n") { line ->
-            val idx = line.indexOf("//")
-            if (idx >= 0) line.substring(0, idx) else line
-        }
-
-    private val service: String get() = stripLineComments(mainSource("SofatypeImeService.kt"))
-
     @Test
     fun `execute直出分支中文组合态先终结再直出且候选栏同步清空`() {
-        val commitIdx = service.indexOf("commitText(KeyboardLayout.outputValue(key, caseState))")
+        val body = mainSource("KeyActionExecutor.kt").lines()
+            .joinToString("\n") { line -> if ("//" in line) line.substringBefore("//") else line }
+            .substringAfter("private fun executeText(key: Key, action: KeyAction.Text)")
+            .substringBefore("\n    }")
+        val commitIdx = body.indexOf("commitText(KeyboardLayout.outputValue(key, session.caseState))")
         assertTrue("直出分支 commitText 存在", commitIdx >= 0)
-        val branchStart = service.lastIndexOf("} else {", commitIdx)
-        val finishIdx = service.indexOf("finishComposition()", branchStart)
-        val refreshIdx = service.indexOf("refreshCandidatesBar()", finishIdx)
-        val commitInBranch = service.indexOf("commitText(", refreshIdx)
+        val branchStart = body.lastIndexOf("} else {", commitIdx)
+        val finishIdx = body.indexOf("finishComposition()", branchStart)
+        val refreshIdx = body.indexOf("refreshCandidatesBar()", finishIdx)
+        val commitInBranch = body.indexOf("commitText(", refreshIdx)
         assertTrue(
             "直出分支须先 finishComposition 再 refreshCandidatesBar 再 commitText（终结后候选栏同步清空）",
             finishIdx > branchStart && refreshIdx > finishIdx &&
                 commitInBranch > refreshIdx && commitInBranch <= commitIdx,
         )
 
-        val guard = service.substring(branchStart, finishIdx)
+        val guard = body.substring(branchStart, finishIdx)
         assertTrue("终结判定须含中文模式门控", guard.contains("LanguageMode.CHINESE"))
         assertTrue(
             "终结判定须含组合非空判定（空组合终结为无操作）",
@@ -108,57 +102,61 @@ class T80DigitMixedInputTest {
         )
     }
 
+    private fun mainSource(name: String): String =
+        File("src/main/java/com/sofatype/ime/$name").readText()
+
     @Test
     fun `onKeyDown数字键码拦截守卫与T45字母拦截同构`() {
-        val digitIdx = service.indexOf("KeyboardLayout.digitIdForKeyCode(keyCode)?.let")
-        assertTrue("T80 数字键码 DOWN 拦截分支存在", digitIdx >= 0)
-        val letterIdx = service.indexOf("KeyboardLayout.letterIdForKeyCode(keyCode)?.let")
-        assertTrue("T45 字母拦截分支存在且在前", letterIdx >= 0 && letterIdx < digitIdx)
-
-        val blockStart = service.lastIndexOf(
-            "if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0",
-            letterIdx,
-        )
-        val block = service.substring(blockStart, digitIdx)
-        assertTrue("守卫块须含字母键盘门控", block.contains("keyboardMode == KeyboardMode.LETTERS"))
-        assertTrue("守卫块须含中文模式门控", block.contains("languageMode == LanguageMode.CHINESE"))
-        assertTrue("守卫块须含远程模式排除", block.contains("!RemoteInputServerManager.isRunning()"))
-        assertTrue("守卫块须含显示态门控", block.contains("isInputViewShown()"))
-        assertTrue("守卫块须含 repeatCount==0（长按重复不消费）", block.contains("ev.repeatCount == 0"))
-
-        val digitKeyIdx = service.indexOf("val digitKey = ", letterIdx)
-        val execIdx = service.indexOf("execute(digitKey)", digitKeyIdx)
-        val returnTrueIdx = service.indexOf("return true", execIdx)
-        assertTrue("数字键码拦截须 execute(digitKey) 且消费（return true）", execIdx > digitIdx && returnTrueIdx > execIdx)
+        val h = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h.dispatchDown(KeyEvent.KEYCODE_5, action = KeyEvent.ACTION_DOWN))
+        assertFalse("数字键码拦截须消费（return true）", h.trace.contains("superKeyDown"))
+        val h2 = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h2.dispatchDown(KeyEvent.KEYCODE_A, action = KeyEvent.ACTION_DOWN))
+        assertEquals("字母键码拦截同构（T45）", "a", h2.composer.composition)
+        assertFalse(h2.trace.contains("superKeyDown"))
+        val h3 = KeyRoutingHarness(inputViewShown = true)
+        h3.session.languageMode = LanguageMode.ENGLISH
+        assertFalse(h3.dispatchDown(KeyEvent.KEYCODE_5, action = KeyEvent.ACTION_DOWN))
+        assertTrue(h3.trace.contains("superKeyDown"))
+        val h4 = KeyRoutingHarness(inputViewShown = true)
+        h4.session.keyboardMode = KeyboardMode.SYMBOLS
+        assertFalse(h4.dispatchDown(KeyEvent.KEYCODE_5, action = KeyEvent.ACTION_DOWN))
+        assertTrue(h4.trace.contains("superKeyDown"))
+        val h5 = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h5.dispatchDown(KeyEvent.KEYCODE_5, action = KeyEvent.ACTION_DOWN))
+        assertTrue(h5.trace.contains("superKeyDown"))
+        val h6 = KeyRoutingHarness(inputViewShown = true)
+        assertFalse(h6.dispatchDown(KeyEvent.KEYCODE_5, action = KeyEvent.ACTION_DOWN, repeatCount = 1))
+        assertTrue(h6.trace.contains("superKeyDown"))
     }
 
     @Test
     fun `onKeyUp数字键码UP显示态一律消费隐藏态透传`() {
-        val keyUpIdx = service.indexOf("override fun onKeyUp")
-        assertTrue("onKeyUp 存在", keyUpIdx >= 0)
-        val upBody = service.substring(keyUpIdx)
-        val condIdx = upBody.indexOf("KeyboardLayout.digitIdForKeyCode(keyCode) != null")
-        assertTrue("数字键码 UP 消费条件存在", condIdx >= 0)
+        val h = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h.dispatchUp(KeyEvent.KEYCODE_5))
+        assertFalse("数字键码 UP 显示态一律消费（T45 同款守卫）", h.trace.contains("superKeyUp"))
 
-        val guardStart = upBody.indexOf("if (event != null &&", 0)
-        assertTrue("UP 消费守卫存在", guardStart >= 0 && guardStart < condIdx)
-        val cond = upBody.substring(guardStart, condIdx)
-        assertTrue("UP 消费须含字母键码同款条件（T45 同款守卫）", cond.contains("KeyboardLayout.letterIdForKeyCode(keyCode) != null"))
-        assertTrue(
-            "UP 消费须含显示态门控（隐藏态透传）",
-            upBody.substring(condIdx, upBody.indexOf("return true", condIdx)).contains("isInputViewShown()")
-        )
+        val h2 = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h2.dispatchUp(KeyEvent.KEYCODE_5))
+        assertTrue("数字键码 UP 隐藏态透传", h2.trace.contains("superKeyUp"))
+
+        val h3 = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h3.dispatchUp(KeyEvent.KEYCODE_A))
+        assertFalse("字母键码 UP 同款消费（T45 同款守卫）", h3.trace.contains("superKeyUp"))
     }
 
     @Test
     fun `T48删除分支与空格键码口径零回归`() {
-        val delIdx = service.indexOf("if (keyCode == KeyEvent.KEYCODE_DEL)")
-        assertTrue("T48 DEL 分支保留", delIdx >= 0)
-        val delBody = service.substring(delIdx, service.indexOf("return super.onKeyDown", delIdx))
-        assertTrue("T48 DEL 分支守卫保留（LETTERS + CHINESE + 非远程 + 显示态）", delBody.contains("isInputViewShown()"))
-
-        val digitBranch = service.substringAfter("KeyboardLayout.digitIdForKeyCode(keyCode)")
-            .substringBefore("return super.onKeyDown(keyCode, ev)")
-        assertFalse("数字拦截分支不得引用 KEYCODE_SPACE", digitBranch.contains("KEYCODE_SPACE"))
+        val h = KeyRoutingHarness(inputViewShown = true)
+        h.currentIc = h.fakeInputConnection()
+        assertTrue(h.dispatchDown(KeyEvent.KEYCODE_DEL, action = KeyEvent.ACTION_DOWN))
+        assertFalse(h.trace.contains("superKeyDown"))
+        assertTrue("DEL 分支守卫触发删除路径", h.trace.contains("ic.getSelectedText"))
+        val h2 = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h2.dispatchDown(KeyEvent.KEYCODE_DEL, action = KeyEvent.ACTION_DOWN))
+        assertTrue(h2.trace.contains("superKeyDown"))
+        val h3 = KeyRoutingHarness(inputViewShown = true)
+        assertFalse(h3.dispatchUp(KeyEvent.KEYCODE_SPACE))
+        assertTrue("空格键码不得被拦截链消费", h3.trace.contains("superKeyUp"))
     }
 }

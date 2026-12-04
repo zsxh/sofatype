@@ -1,5 +1,7 @@
 package com.sofatype.ime
 
+import android.view.KeyEvent
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,75 +21,65 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `BACK 隐藏态透传宿主且远程分支先于隐藏态判定`() {
-        val backIdx = service.indexOf("if (keyCode == KeyEvent.KEYCODE_BACK)")
-        assertTrue("BACK 分支存在", backIdx >= 0)
-        val remoteIdx = service.indexOf("RemoteInputServerManager.isRunning()", backIdx)
-        val hiddenIdx = service.indexOf("!isInputViewShown()", backIdx)
-        assertTrue(
-            "远程模式分支（T18 退出远程）须先于隐藏态判定执行（防误伤远程链路）",
-            remoteIdx in backIdx until hiddenIdx,
-        )
-        val superIdx = service.indexOf("return super.onKeyDown(keyCode, ev)", hiddenIdx)
-        val hideSelfIdx = service.indexOf("requestHideSelf(0)", hiddenIdx)
-        assertTrue(
-            "隐藏态 BACK 须透传宿主（return super，且在 requestHideSelf 之前）",
-            superIdx > hiddenIdx && hideSelfIdx > superIdx,
-        )
-        assertTrue(
-            "显示态 BACK 收起前须 finishComposition（拍板增量：收起路径统一组合态落定）",
-            service.indexOf("finishComposition()", superIdx) in (superIdx + 1) until hideSelfIdx,
-        )
+        val h = KeyRoutingHarness(inputViewShown = false, remoteRunning = true, pairedSessionActive = false)
+        assertTrue(h.dispatchDown(KeyEvent.KEYCODE_BACK))
+        assertFalse("远程退出分支不得透传宿主", h.trace.contains("superKeyDown"))
+        assertFalse("远程退出分支不得收起输入窗", h.trace.contains("requestHideSelf"))
+        val h2 = KeyRoutingHarness(inputViewShown = true, remoteRunning = true, pairedSessionActive = true)
+        assertTrue(h2.dispatchDown(KeyEvent.KEYCODE_BACK))
+        assertTrue("保活隐藏须 requestHideSelf", h2.trace.contains("requestHideSelf"))
+        assertTrue("保活隐藏须抑制退出键聚焦", h2.session.remoteExitFocusSuppressed)
+        val h3 = KeyRoutingHarness(inputViewShown = false, remoteRunning = true, pairedSessionActive = true)
+        assertFalse(h3.dispatchDown(KeyEvent.KEYCODE_BACK))
+        assertTrue("配对会话隐藏态 BACK 须透传宿主", h3.trace.contains("superKeyDown"))
+        assertFalse(h3.trace.contains("requestHideSelf"))
+        val h4 = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h4.dispatchDown(KeyEvent.KEYCODE_BACK))
+        assertTrue("隐藏态 BACK 须透传宿主", h4.trace.contains("superKeyDown"))
+        assertFalse(h4.trace.contains("requestHideSelf"))
+        val h5 = KeyRoutingHarness(inputViewShown = true)
+        h5.currentIc = h5.fakeInputConnection()
+        h5.composer.appendLetter('n')
+        assertTrue(h5.dispatchDown(KeyEvent.KEYCODE_BACK))
+        val finishIdx = h5.trace.indexOf("ic.finishComposingText")
+        val hideIdx = h5.trace.indexOf("requestHideSelf")
+        assertTrue("显示态 BACK 收起前须 finishComposition（拍板增量）", finishIdx >= 0 && hideIdx > finishIdx)
     }
 
     @Test
     fun `方向键隐藏态透传宿主`() {
-        val dirIdx = service.indexOf("val direction = DPAD_DIRECTIONS[keyCode]")
-        assertTrue("方向键分支存在", dirIdx >= 0)
-        val hiddenIdx = service.indexOf("!isInputViewShown()", dirIdx)
-        assertTrue("方向键分支须含隐藏态 isInputViewShown 门控", hiddenIdx > dirIdx)
-        val superIdx = service.indexOf("return super.onKeyDown(keyCode, ev)", hiddenIdx)
-        val navIdx = service.indexOf("if (ev.action == KeyEvent.ACTION_DOWN", hiddenIdx)
-        assertTrue(
-            "隐藏态方向键须透传宿主（return super 在显示态导航分支之前）",
-            superIdx > hiddenIdx && navIdx > superIdx,
-        )
+        val h = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h.dispatchDown(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertTrue("隐藏态方向键须透传宿主", h.trace.contains("superKeyDown"))
 
-        val keyUpBody = service.substringAfter("override fun onKeyUp")
-            .substringBefore("private fun Int.isConfirmKey()")
-        assertFalse(
-            "onKeyUp 不得新增方向键消费（DOWN/UP 对称落 super）",
-            keyUpBody.contains("DPAD_DIRECTIONS"),
-        )
+        val h2 = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h2.dispatchDown(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertFalse("显示态方向键须消费（不透传）", h2.trace.contains("superKeyDown"))
+        val h3 = KeyRoutingHarness(inputViewShown = true)
+        assertFalse(h3.dispatchUp(KeyEvent.KEYCODE_DPAD_LEFT))
+        assertTrue("onKeyUp 不得新增方向键消费", h3.trace.contains("superKeyUp"))
     }
 
     @Test
     fun `确认键隐藏态消费并唤起键盘`() {
-        val gateIdx = service.indexOf("!confirmWakeSessionActive()")
-        assertTrue("确认键分支须含无会话门控（T88：confirmWakeSessionActive）", gateIdx >= 0)
-        val hiddenTraceIdx = service.indexOf("swallowed（输入窗隐藏态）")
-        assertTrue("确认键隐藏态分支须保留 T38 吞键 trace", hiddenTraceIdx >= 0)
-        assertTrue(
-            "唤起分支须在无会话门控之后（T88：会话活跃才走唤起）",
-            hiddenTraceIdx > gateIdx,
-        )
-        val showSelfIdx = service.indexOf("requestShowSelf(0)", hiddenTraceIdx)
-        val returnIdx = service.indexOf("return true", hiddenTraceIdx)
-        assertTrue(
-            "隐藏态确认键须 requestShowSelf 唤起键盘（拍板 3，T86 分层兜底首层字面调用），随后吞键返回",
-            showSelfIdx > hiddenTraceIdx && returnIdx > showSelfIdx,
-        )
-
-        assertTrue(
-            "T38 唤起抑制窗（shouldSwallowConfirmKey）接线保留（显示态语义零改动）",
-            service.contains("showGuard.shouldSwallowConfirmKey("),
-        )
+        val h = KeyRoutingHarness(inputViewShown = false, wakeSessionActive = true)
+        assertTrue(h.dispatchDown(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertTrue("隐藏态会话活跃须 requestShowSelf 唤起", h.trace.contains("requestShowSelf"))
+        assertFalse("唤起分支不得透传宿主", h.trace.contains("superKeyDown"))
+        val h3 = KeyRoutingHarness(inputViewShown = true)
+        h3.showGuard.onWindowShown(0L)
+        assertTrue(h3.dispatchDown(KeyEvent.KEYCODE_DPAD_CENTER, action = KeyEvent.ACTION_DOWN))
+        assertTrue("T38 唤起抑制窗内须吞键", !h3.deleteRepeatController.hasPendingJob())
+        val h4 = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h4.dispatchDown(KeyEvent.KEYCODE_DPAD_CENTER, action = KeyEvent.ACTION_DOWN))
+        assertFalse(h4.trace.contains("superKeyDown"))
     }
 
     @Test
     fun `会话活跃判定为双框架信号`() {
-        val funIdx = service.indexOf("private fun confirmWakeSessionActive()")
-        assertTrue("confirmWakeSessionActive 判定函数存在", funIdx >= 0)
-        val body = service.substring(funIdx, service.indexOf("private fun", funIdx + 10))
+        val gateIdx = service.indexOf("confirmWakeSessionActive = {")
+        assertTrue("confirmWakeSessionActive 判定接线存在", gateIdx >= 0)
+        val body = service.substring(gateIdx, service.indexOf("},", gateIdx) + 2)
         assertTrue(
             "判定须含会话级信号 getCurrentInputStarted",
             body.contains("getCurrentInputStarted()"),
@@ -104,68 +96,67 @@ class T59HiddenKeySemanticsTest {
 
     @Test
     fun `确认键隐藏态无会话透传宿主且先于唤起分支`() {
-        val confirmIdx = service.indexOf("if (keyCode.isConfirmKey())")
-        assertTrue("确认键分支存在", confirmIdx >= 0)
-        val gateIdx = service.indexOf("if (!isInputViewShown() && !confirmWakeSessionActive())", confirmIdx)
-        assertTrue("确认键分支须含隐藏态无会话门控（T88）", gateIdx > confirmIdx)
-        val passIdx = service.indexOf("确认键隐藏态无输入会话 -> 透传宿主", gateIdx)
-        val superIdx = service.indexOf("return super.onKeyDown(keyCode, ev)", gateIdx)
-        val wakeTraceIdx = service.indexOf("swallowed（输入窗隐藏态）", gateIdx)
-        val actionIdx = service.indexOf("if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0)", gateIdx)
-        assertTrue(
-            "无会话须 trace 留痕 + 透传宿主（return super），且先于唤起分支与显示态逻辑执行",
-            passIdx > gateIdx && superIdx > passIdx && superIdx < wakeTraceIdx && actionIdx > superIdx,
-        )
+        val h = KeyRoutingHarness(inputViewShown = false, wakeSessionActive = false)
+        assertFalse(h.dispatchDown(KeyEvent.KEYCODE_ENTER))
+        assertTrue("无会话须 trace 留痕 + 透传宿主", h.trace.contains("superKeyDown"))
+        assertFalse("无会话不得触碰唤起链", h.trace.contains("requestShowSelf"))
+
+        val h2 = KeyRoutingHarness(inputViewShown = false, wakeSessionActive = true)
+        assertTrue(h2.dispatchDown(KeyEvent.KEYCODE_ENTER))
+        assertTrue("会话活跃才走唤起（T88）", h2.trace.contains("requestShowSelf"))
+        assertFalse(h2.trace.contains("superKeyDown"))
     }
 
     @Test
     fun `确认键无会话UP对称透传宿主`() {
-        val keyUpIdx = service.indexOf("override fun onKeyUp")
-        assertTrue("onKeyUp 存在", keyUpIdx >= 0)
-        val confirmUpIdx = service.indexOf("keyCode.isConfirmKey()", keyUpIdx)
-        val gateUpIdx = service.indexOf("if (!isInputViewShown() && !confirmWakeSessionActive())", confirmUpIdx)
-        val traceUpIdx = service.indexOf("透传宿主（UP 对称）", gateUpIdx)
-        val superUpIdx = service.indexOf("return super.onKeyUp(keyCode, event)", gateUpIdx)
-        assertTrue(
-            "onKeyUp 确认键分支须含无会话门控 + trace + UP 透传宿主（T88 对称）",
-            confirmUpIdx > keyUpIdx && gateUpIdx > confirmUpIdx && traceUpIdx > gateUpIdx && superUpIdx > traceUpIdx,
-        )
+        val h = KeyRoutingHarness(inputViewShown = false, wakeSessionActive = false)
+        assertFalse(h.dispatchUp(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertTrue("onKeyUp 确认键无会话 UP 对称透传宿主（T88）", h.trace.contains("superKeyUp"))
+
+        val h2 = KeyRoutingHarness(inputViewShown = true, wakeSessionActive = true)
+        assertTrue(h2.dispatchUp(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertFalse("显示态 UP 消费（防宿主二次响应）", h2.trace.contains("superKeyUp"))
     }
 
     @Test
     fun `打字键码隐藏态透传（T45 与 T48 分支保留显示态门控）`() {
-        val delIdx = service.indexOf("if (keyCode == KeyEvent.KEYCODE_DEL)")
-        assertTrue("DEL 分支存在", delIdx >= 0)
-        val delBody = service.substring(delIdx, service.indexOf("return super.onKeyDown", delIdx))
-        assertTrue(
-            "T48 DEL 分支 isInputViewShown 门控保留（隐藏态透传宿主 = 拍板 4 固化现状）",
-            delBody.contains("isInputViewShown()"),
-        )
-
-        val letterCond = service.indexOf("KeyboardLayout.letterIdForKeyCode(keyCode)?.let")
-        assertTrue("T45 字母 DOWN 分支存在", letterCond >= 0)
-        val letterGate = service.lastIndexOf("isInputViewShown()", letterCond)
-        assertTrue("T45 字母 DOWN 分支 isInputViewShown 门控保留", letterGate > 0)
+        val h = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h.dispatchDown(KeyEvent.KEYCODE_DEL))
+        assertTrue("DEL 隐藏态透传宿主（拍板 4 固化现状）", h.trace.contains("superKeyDown"))
+        val h2 = KeyRoutingHarness(inputViewShown = true)
+        h2.currentIc = h2.fakeInputConnection()
+        assertTrue(h2.dispatchDown(KeyEvent.KEYCODE_DEL, action = KeyEvent.ACTION_DOWN))
+        assertFalse("DEL 显示态消费", h2.trace.contains("superKeyDown"))
+        assertTrue("DEL 显示态须触发删除路径", h2.trace.contains("ic.getSelectedText"))
+        val h3 = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h3.dispatchDown(KeyEvent.KEYCODE_A))
+        assertTrue("字母键码隐藏态透传宿主", h3.trace.contains("superKeyDown"))
+        val h4 = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h4.dispatchDown(KeyEvent.KEYCODE_A, action = KeyEvent.ACTION_DOWN))
+        assertFalse(h4.trace.contains("superKeyDown"))
+        assertEquals("字母键码显示态须进入组合态", "a", h4.composer.composition)
     }
 
     @Test
     fun `字母键码UP隐藏态透传对称`() {
-        val keyUpIdx = service.indexOf("override fun onKeyUp")
-        assertTrue("onKeyUp 存在", keyUpIdx >= 0)
-        val upBody = service.substring(keyUpIdx)
-        val condIdx = upBody.indexOf("KeyboardLayout.letterIdForKeyCode(keyCode) != null && isInputViewShown()")
-        assertTrue(
-            "字母键码 UP 消费须加 isInputViewShown 门控（隐藏态透传对称 = 拍板 4；显示态消费保留防孤儿 UP 双写）",
-            condIdx >= 0,
-        )
+        val h = KeyRoutingHarness(inputViewShown = false)
+        assertFalse(h.dispatchUp(KeyEvent.KEYCODE_A))
+        assertTrue("字母键码 UP 隐藏态透传对称（拍板 4）", h.trace.contains("superKeyUp"))
+
+        val h2 = KeyRoutingHarness(inputViewShown = true)
+        assertTrue(h2.dispatchUp(KeyEvent.KEYCODE_A))
+        assertFalse("字母键码 UP 显示态消费（防孤儿 UP 双写）", h2.trace.contains("superKeyUp"))
     }
 
     @Test
     fun `下屏收起统一组合态落定`() {
-        val hideSelfIdx = service.indexOf("KeyAction.HideSelf -> {")
-        assertTrue("[下屏] 分支存在", hideSelfIdx >= 0)
-        val finishIdx = service.indexOf("finishComposition()", hideSelfIdx)
-        val hideIdx = service.indexOf("hideSelfAfterKeyDispatch()", hideSelfIdx)
+        val body = mainSource("KeyActionExecutor.kt")
+            .substringAfter("fun execute(key: Key)")
+            .substringBefore("\n    }")
+        val hideSelfIdx = body.indexOf("KeyAction.HideSelf, KeyAction.Done -> {")
+        assertTrue("[下屏] / [完成] 合并收起分支存在", hideSelfIdx >= 0)
+        val finishIdx = body.indexOf("finishComposition()", hideSelfIdx)
+        val hideIdx = body.indexOf("hideAfterDispatch()", hideSelfIdx)
         assertTrue(
             "[下屏] 收起前须 finishComposition（拍板 6：与 [完成] 收起一致）",
             finishIdx > hideSelfIdx && hideIdx > finishIdx,
@@ -184,11 +175,12 @@ class T59HiddenKeySemanticsTest {
         )
         assertTrue(
             "T38 收起开窗（onHideRequested）接线保留",
-            service.contains("showGuard.onHideRequested("),
+            mainSource("HideDispatchController.kt").contains("showGuard.onHideRequested("),
         )
+        val focusHandler = mainSource("FocusMoveHandler.kt")
         assertTrue(
             "显示态格网导航（handleKeyboardDirection）保留（FR-A11 零改动）",
-            service.contains("handleKeyboardDirection(currentId, direction)"),
+            focusHandler.contains("fun handleKeyboardDirection(currentId: String, direction: FocusDirection)"),
         )
         val occupancy = File("src/test/java/com/sofatype/ime/CandidatesBarOccupancyTest.kt").readText()
         assertTrue("T53 候选口径守卫测试文件存在（本测试不改动其锁定面）", occupancy.contains("决策 42"))

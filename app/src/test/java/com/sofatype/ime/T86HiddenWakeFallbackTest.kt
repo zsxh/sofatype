@@ -1,6 +1,8 @@
 package com.sofatype.ime
 
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -121,19 +123,20 @@ class T86HiddenWakeFallbackTest {
 
     @Test
     fun `服务隐藏态分支接线分层兜底且第一层字面调用保留`() {
-        val service = mainSource("SofatypeImeService.kt")
-        val hiddenTraceIdx = service.indexOf("swallowed（输入窗隐藏态）")
+        val router = mainSource("KeyEventRouter.kt")
+        val hiddenTraceIdx = router.indexOf("swallowed（输入窗隐藏态）")
         assertTrue("隐藏态确认键分支 trace 保留", hiddenTraceIdx >= 0)
-        val returnIdx = service.indexOf("return true", hiddenTraceIdx)
+        val returnIdx = router.indexOf("return true", hiddenTraceIdx)
         assertTrue("分支吞键返回存在", returnIdx > hiddenTraceIdx)
-        val branch = service.substring(hiddenTraceIdx, returnIdx)
+        val branch = router.substring(hiddenTraceIdx, returnIdx)
         assertTrue(
             "分支须接线 HiddenConfirmWake（T86 分层兜底）",
             branch.contains("HiddenConfirmWake("),
         )
         assertTrue(
-            "第一层字面调用 requestShowSelf(0) 保留在分支内（T59 拍板 3 同源，不迁就实现改断言）",
-            branch.contains("requestShowSelf = { requestShowSelf(0) }"),
+            "第一层字面调用 requestShowSelf(0) 保留在服务组合根接线（T59 拍板 3 同源，不迁就实现改断言）",
+            mainSource("SofatypeImeService.kt").contains("requestShowSelf = { requestShowSelf(0) }") &&
+                branch.contains("requestShowSelf = windowOps.requestShowSelf"),
         )
         assertTrue(
             "第二层 veto 复检接 showGuard.shouldVetoShowRequest（与 onShowInputRequested 同口径）",
@@ -141,26 +144,38 @@ class T86HiddenWakeFallbackTest {
         )
         assertTrue(
             "第二层通道接 showWindow(true)（SDK 公开本地唤起，免 IPC 免反射）",
-            branch.contains("showWindow = { showWindow(true) }"),
+            branch.contains("showWindow = { windowOps.showWindow(true) }"),
         )
         assertTrue(
-            "降级留痕接 ImeKeyTrace（::trace）",
-            branch.contains("trace = ::trace"),
+            "降级留痕接 ImeKeyTrace",
+            branch.contains("trace = { ImeTrace.d(it) }"),
         )
     }
 
     @Test
     fun `隐藏态确认分支先核无会话透传再接线分层兜底`() {
-        val service = mainSource("SofatypeImeService.kt")
-        val gateIdx = service.indexOf("if (!isInputViewShown() && !confirmWakeSessionActive())")
+        val gate = mainSource("KeyEventRouter.kt")
+            .substringAfter("private fun handleConfirmKey")
+            .substringBefore("\n    }")
+        val gateIdx = gate.indexOf("!guards.isInputViewShown() && !guards.confirmWakeSessionActive()")
         assertTrue("确认键隐藏态分支须含无会话门控（T88）", gateIdx >= 0)
-        val passIdx = service.indexOf("确认键隐藏态无输入会话 -> 透传宿主", gateIdx)
-        val wakeIdx = service.indexOf("HiddenConfirmWake(", gateIdx)
+        val passIdx = gate.indexOf("确认键隐藏态无输入会话 -> 透传宿主", gateIdx)
+        val wakeIdx = gate.indexOf("HiddenConfirmWake(", gateIdx)
         assertTrue("无会话须 trace 留痕透传宿主", passIdx > gateIdx)
         assertTrue(
             "分层兜底接线须在透传分支之后（会话活跃才唤起，无会话不触碰唤起链）",
             wakeIdx > passIdx,
         )
+
+        val h = KeyRoutingHarness(inputViewShown = false, wakeSessionActive = false)
+        assertFalse(h.dispatchDown(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertTrue(h.trace.contains("superKeyDown"))
+        assertFalse("无会话不触碰唤起链", h.trace.contains("requestShowSelf"))
+
+        val h2 = KeyRoutingHarness(inputViewShown = false, wakeSessionActive = true)
+        assertTrue(h2.dispatchDown(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertTrue(h2.trace.contains("requestShowSelf"))
+        assertFalse(h2.trace.contains("superKeyDown"))
     }
 
     @Test

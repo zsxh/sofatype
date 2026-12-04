@@ -7,15 +7,15 @@ import java.io.File
 
 class CursorComposerSyncTest {
 
-    private fun serviceBody(signature: String): String =
-        File("src/main/java/com/sofatype/ime/SofatypeImeService.kt")
+    private fun sessionBody(signature: String): String =
+        File("src/main/java/com/sofatype/ime/InputSessionController.kt")
             .readText()
             .substringAfter(signature)
             .substringBefore("\n    }")
 
     @Test
     fun `光标移动落定组合时同步终结composer`() {
-        val body = serviceBody("private fun moveCursor(delta: Int)")
+        val body = sessionBody("fun moveCursor(delta: Int)")
 
         assertFalse(
             "moveCursor 不得直挂 ic.finishComposingText()（须改经 finishComposition 同步复位 composer）",
@@ -38,7 +38,7 @@ class CursorComposerSyncTest {
 
     @Test
     fun `finishComposition成对终结组合串与composer复位`() {
-        val body = serviceBody("private fun finishComposition()")
+        val body = sessionBody("fun finishComposition()")
 
         assertTrue(
             "finishComposition 须调用 finishComposingText() 落定框架组合区间",

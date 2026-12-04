@@ -2,23 +2,16 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
-    <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$private fun execute(key: Key)</ID>
-    <ID>LargeClass:SofatypeImeService.kt$SofatypeImeService : InputMethodService</ID>
-    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
-    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun execute(key: Key)</ID>
     <ID>LongParameterList:PairingSession.kt$PairingSession$( private val tokens: PairingTokenStore, private val tvName: String, private val charLimit: Int = DEFAULT_CHAR_LIMIT, private val logEvent: (String) -&gt; Unit = {}, private val onInput: (String) -&gt; Unit = {}, private val onClear: () -&gt; Unit = {}, private val onCommit: (text: String, ack: (Boolean) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, private val onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -&gt; Unit = { _, _, _ -&gt; }, private val onPairedSessionClosed: () -&gt; Unit = {}, private val onConnectionAttached: (sender: WsMessageSender, close: (Int) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, private val pairingUrlProvider: () -&gt; String? = { null }, private val clientCodeProvider: () -&gt; String? = { null }, )</ID>
     <ID>LongParameterList:PairingSessionTest.kt$PairingSessionTest$( store: PairingTokenStore = PairingTokenStore(), tvName: String = "测试电视", charLimit: Int = 200, log: (String) -&gt; Unit = {}, onInput: (String) -&gt; Unit = {}, onClear: () -&gt; Unit = {}, onCommit: (text: String, ack: (Boolean) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -&gt; Unit = { _, _, _ -&gt; }, onPairedSessionClosed: () -&gt; Unit = {}, onConnectionAttached: (WsMessageSender, (Int) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, pairingUrl: () -&gt; String? = { null }, clientCode: () -&gt; String? = { null }, )</ID>
     <ID>LongParameterList:PinyinEngineLoader.kt$PinyinEngineLoader$( private val openAsset: (String) -&gt; InputStream, private val fullAssetPath: String, private val highFreqAssetPath: String, private val hotAssetPaths: List&lt;String&gt; = emptyList(), private val threadFactory: (Runnable) -&gt; Thread = { Thread(it, PRELOAD_THREAD_NAME) }, private val onEngineReady: (scope: String, entryCount: Int) -&gt; Unit = { _, _ -&gt; }, private val onLoadFailure: (scope: String, error: Throwable) -&gt; Unit = { _, _ -&gt; }, private val alwaysLog: (String) -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:UpdateHttp.kt$UpdateHttp$( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
-    <ID>NestedBlockDepth:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
     <ID>TooManyFunctions:KeyboardLayout.kt$KeyboardLayout</ID>
     <ID>TooManyFunctions:LogFileWriter.kt$LogFileWriter</ID>
     <ID>TooManyFunctions:LogSettingsActivity.kt$LogSettingsActivity : Activity</ID>
     <ID>TooManyFunctions:RemoteInputServer.kt$RemoteInputServer</ID>
     <ID>TooManyFunctions:RemoteInputServerManager.kt$RemoteInputServerManager</ID>
     <ID>TooManyFunctions:SettingsActivity.kt$SettingsActivity : Activity</ID>
-    <ID>TooManyFunctions:SofatypeImeService.kt$SofatypeImeService : InputMethodService</ID>
     <ID>TooManyFunctions:SymbolsLayout.kt$SymbolsLayout</ID>
     <ID>TooManyFunctions:UpdateReleaseParser.kt$UpdateReleaseParser$Parser</ID>
   </CurrentIssues>

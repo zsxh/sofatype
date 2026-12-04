@@ -12,7 +12,7 @@ class T79ReleaseGateTest {
         File("src/main/java/com/sofatype/ime/$name").readText()
 
     private val manager: String get() = mainSource("remote/RemoteInputServerManager.kt")
-    private val service: String get() = mainSource("SofatypeImeService.kt")
+    private val remoteController: String get() = mainSource("RemoteModeController.kt")
     private val strings: String get() = File("src/main/res/values/strings.xml").readText()
 
     @Test
@@ -61,13 +61,13 @@ class T79ReleaseGateTest {
 
     @Test
     fun `启动失败Toast接线与通用文案落源码`() {
-        val enterIdx = service.indexOf("private fun enterRemoteMode()")
-        val exitIdx = service.indexOf("private fun exitRemoteMode()")
+        val enterIdx = remoteController.indexOf("fun enterRemoteMode()")
+        val exitIdx = remoteController.indexOf("fun exitRemoteMode()")
         assertTrue("enterRemoteMode 声明须存在", enterIdx >= 0 && exitIdx > enterIdx)
-        val enterBody = service.substring(enterIdx, exitIdx)
+        val enterBody = remoteController.substring(enterIdx, exitIdx)
         assertTrue(
             "Failed 分支须弹系统 Toast（T79 · 决策 65：启动失败用户可见反馈，不再静默）",
-            enterBody.contains("Toast.makeText(this, R.string.remote_start_failed_hint, Toast.LENGTH_SHORT).show()"),
+            enterBody.contains("Toast.makeText(context, R.string.remote_start_failed_hint, Toast.LENGTH_SHORT).show()"),
         )
 
         val toastIdx = enterBody.indexOf("Toast.makeText")

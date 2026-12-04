@@ -72,8 +72,8 @@ class T98KeyFaceScaleTest {
 
     @Test
     fun `状态键渲染字号走三字符档`() {
-        val service = mainSource("java/com/sofatype/ime/SofatypeImeService.kt")
-        val stateRender = service.substringAfter("private fun createStateKeyView(key: Key)")
+        val factory = mainSource("java/com/sofatype/ime/KeyViewFactory.kt")
+        val stateRender = factory.substringAfter("private fun createStateKeyView(key: Key)")
             .substringBefore("\n    }")
         assertTrue(
             "状态键（中英、全/半）文字须落三字符档（T98 口径 20px）",
@@ -83,8 +83,8 @@ class T98KeyFaceScaleTest {
 
     @Test
     fun `完成键渲染字号走 24px 档`() {
-        val service = mainSource("java/com/sofatype/ime/SofatypeImeService.kt")
-        val overlayBind = service.substringAfter("private fun bindOverlayKeys(root: View)")
+        val binder = mainSource("java/com/sofatype/ime/KeyboardGridBinder.kt")
+        val overlayBind = binder.substringAfter("fun bindOverlayKeys(root: View)")
             .substringBefore("\n    }\n")
         assertTrue(
             "字母板完成键须绑定格位 dimen（T98 口径 641dp/48dp）",

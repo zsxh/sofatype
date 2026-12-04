@@ -10,12 +10,24 @@ class CandidatesBarOccupancyTest {
     private val serviceSource: String =
         File("src/main/java/com/sofatype/ime/SofatypeImeService.kt").readText()
 
-    private fun serviceBody(signature: String): String =
-        serviceSource.substringAfter(signature).substringBefore("\n    }")
+    private val controllerSource: String =
+        File("src/main/java/com/sofatype/ime/CandidatesBarController.kt").readText()
+
+    private val remoteRendererSource: String =
+        File("src/main/java/com/sofatype/ime/RemoteModeRenderer.kt").readText()
+
+    private val remoteControllerSource: String =
+        File("src/main/java/com/sofatype/ime/RemoteModeController.kt").readText()
+
+    private val executorSource: String =
+        File("src/main/java/com/sofatype/ime/KeyActionExecutor.kt").readText()
+
+    private fun controllerBody(signature: String): String =
+        controllerSource.substringAfter(signature).substringBefore("\n    }")
 
     @Test
     fun `候选栏占位无条件保留不随语言或键盘模式隐藏`() {
-        val body = serviceBody("private fun refreshCandidatesBar()")
+        val body = controllerBody("fun refreshCandidatesBar()")
 
         assertTrue(
             "候选栏占位须无条件可见（refreshCandidatesBar 须置 VISIBLE）",
@@ -33,7 +45,7 @@ class CandidatesBarOccupancyTest {
 
     @Test
     fun `候选装载仅字母键盘组合态触发`() {
-        val body = serviceBody("private fun refreshCandidatesBar()")
+        val body = controllerBody("fun refreshCandidatesBar()")
 
         assertTrue(
             "候选装载判定须显式限定字母键盘（keyboardMode == LETTERS && composer.hasCandidates）",
@@ -51,7 +63,8 @@ class CandidatesBarOccupancyTest {
 
     @Test
     fun `切换键盘先终结组合态保证符号键盘无候选内容`() {
-        val body = serviceBody("private fun switchKeyboardMode(mode: KeyboardMode)")
+        val body = executorSource.substringAfter("fun switchKeyboardMode(mode: KeyboardMode)")
+            .substringBefore("\n    }")
 
         assertTrue(
             "切换键盘须先终结组合态（finishComposition）",
@@ -65,7 +78,8 @@ class CandidatesBarOccupancyTest {
 
     @Test
     fun `远程上屏路径不重算候选栏显隐`() {
-        val body = serviceBody("private fun commitRemoteText(text: String)")
+        val body = remoteControllerSource.substringAfter("fun commitRemoteText(text: String)")
+            .substringBefore("\n    }")
 
         assertFalse(
             "远程上屏路径不得重算候选栏（T17：显隐归 renderRemoteUi 驱动）",
@@ -75,9 +89,10 @@ class CandidatesBarOccupancyTest {
 
     @Test
     fun `远程模式候选栏与键区仍由renderRemoteUi驱动隐藏`() {
-        val modeCheck = serviceSource.indexOf("state.mode == RemoteMode.REMOTE")
-        val areaGone = serviceSource.indexOf("keyArea?.visibility = View.GONE")
-        val barGone = serviceSource.indexOf("candidatesBar?.visibility = View.GONE")
+        val rendererSource = remoteRendererSource
+        val modeCheck = rendererSource.indexOf("state.mode == RemoteMode.REMOTE")
+        val areaGone = rendererSource.indexOf("keyArea?.visibility = View.GONE")
+        val barGone = rendererSource.indexOf("candidatesBar?.visibility = View.GONE")
         assertTrue("renderRemoteUi 须存在 REMOTE 模式分支判断", modeCheck >= 0)
         assertTrue(
             "远程模式须驱动键区 GONE（T17）",
