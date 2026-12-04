@@ -17,9 +17,9 @@ class RemoteServerDebugReceiver : BroadcastReceiver() {
                 if (!stopped) Log.i(TAG, "服务未在运行，无需停止")
             }
 
-            ACTION_SIMULATE_NETWORK_CHANGE -> RemoteInputServerManager.debugNetworkChange()
+            ACTION_SIMULATE_NETWORK_CHANGE -> RemoteInputServerManager.networkWatcher.debugNetworkChange()
 
-            ACTION_SIMULATE_CONNECTED_IDLE_EXPIRE -> RemoteInputServerManager.debugConnectedIdleExpire()
+            ACTION_SIMULATE_CONNECTED_IDLE_EXPIRE -> RemoteInputServerManager.idleWatch.debugConnectedIdleExpire()
             ACTION_STATUS -> {
                 val url = RemoteInputServerManager.addressUrl()
                 val pairingUrl = RemoteInputServerManager.pairingUrl()

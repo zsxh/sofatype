@@ -94,12 +94,14 @@ class PinyinEngine private constructor(
         val matches = HashMap<Int, Pair<Double, Int>>()
         for (i in bucket) {
             val entry = data.entries[i]
-            if (entry.wordId in exclude) continue
-            if (!mixedSegmentMatch(input, entry)) continue
+            if (excludedOrNotMatching(input, entry, exclude)) continue
             accumulateMatch(matches, data.entries[i], i)
         }
         return sortMatches(matches)
     }
+
+    private fun excludedOrNotMatching(input: String, entry: DictData.Entry, exclude: HashSet<Int>): Boolean =
+        entry.wordId in exclude || !mixedSegmentMatch(input, entry)
 
     private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean {
         val n = entry.syllableIds.size

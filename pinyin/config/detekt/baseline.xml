@@ -1,10 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>LongParameterList:HotDictBuild.kt$HotDictBuild.MergeStats$( val scelWordCount: Int, val scelSkippedOverlongCount: Int, val hotSourceLineCount: Int, val hotMainDictHitCount: Int, val hotDuplicateCount: Int, val hotKeptCount: Int, val hotSkippedOverlongCount: Int, )</ID>
-    <ID>LoopWithTooManyJumpStatements:DictBuilder.kt$DictBuilder$for</ID>
-    <ID>LoopWithTooManyJumpStatements:HotDictBuild.kt$HotDictBuild$for</ID>
-    <ID>LoopWithTooManyJumpStatements:PinyinEngine.kt$PinyinEngine$for</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

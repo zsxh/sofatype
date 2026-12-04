@@ -12,29 +12,38 @@ class UiChannelHealFlowTest {
 
     @Test
     fun `判定终态落地后排队自愈重建`() {
-        val text = mainSource("SettingsActivity.kt")
+        val activity = mainSource("SettingsActivity.kt")
+        val watcher = mainSource("SettingsUiChannelWatcher.kt")
 
-        assertTrue("scheduleHealRecreate 定义须存在（T50 判定后自愈）", text.contains("private fun scheduleHealRecreate()"))
+        assertTrue(
+            "scheduleHealRecreate 定义须存在（T50 判定后自愈；T114 组件化后随代码归属迁移）",
+            watcher.contains("fun scheduleHealRecreate()"),
+        )
         assertTrue(
             "判定链 applyDecision 之后须排队自愈重建（T50：判定实例输入失活，换新实例呈现）",
-            Regex("applyDecision\\(decision\\)\\s*\\n\\s*scheduleHealRecreate\\(\\)").containsMatchIn(text),
+            Regex("applyDecision\\(decision\\)\\s*\\n\\s*scheduleHealRecreate\\(\\)").containsMatchIn(watcher),
         )
-        assertTrue("自愈须以 recreate() 实现（新实例 = 新窗口 = 新输入通道）", text.contains("recreate()"))
+        assertTrue("自愈须以 recreate() 实现（新实例 = 新窗口 = 新输入通道）", watcher.contains("recreate()"))
+        assertTrue(
+            "自愈重建须由设置页 resume 判定链驱动（T50 入口不变）",
+            activity.contains("uiChannelWatcher.evaluateUiChannelInstallResult()"),
+        )
     }
 
     @Test
     fun `判定终态经savedState传递并在恢复实例应用`() {
-        val text = mainSource("SettingsActivity.kt")
+        val activity = mainSource("SettingsActivity.kt")
 
         assertTrue(
             "onSaveInstanceState 须写出判定终态（自愈重建实例恢复依据）",
-            text.contains("outState.putString(KEY_SAVED_UI_CHANNEL_DECISION"),
+            activity.contains("outState.putString(KEY_SAVED_UI_CHANNEL_DECISION"),
         )
         assertTrue(
             "onCreate 须从 savedInstanceState 读回判定终态",
-            text.contains("savedInstanceState\n            ?.getString(KEY_SAVED_UI_CHANNEL_DECISION"),
+            activity.contains("savedInstanceState\n            ?.getString(KEY_SAVED_UI_CHANNEL_DECISION"),
         )
-        assertTrue("恢复分支 restoreUiChannelDecision 定义须存在", text.contains("private fun restoreUiChannelDecision("))
+        val text = mainSource("SettingsUiChannelWatcher.kt")
+        assertTrue("恢复分支 restoreUiChannelDecision 定义须存在", text.contains("fun restoreUiChannelDecision("))
         assertTrue(
             "恢复分支须一次性消费 pending 终态（防二次应用）",
             Regex(
@@ -45,22 +54,22 @@ class UiChannelHealFlowTest {
 
     @Test
     fun `恢复分支不再排队二次重建`() {
-        val text = mainSource("SettingsActivity.kt")
+        val text = mainSource("SettingsUiChannelWatcher.kt")
 
-        val start = text.indexOf("private fun restoreUiChannelDecision(")
+        val start = text.indexOf("fun restoreUiChannelDecision(")
         assertTrue("恢复分支定义缺失", start >= 0)
-        val body = text.substring(start, text.indexOf("private fun", start + 1).takeIf { it > start } ?: text.length)
+        val body = text.substring(start, text.indexOf("fun applyDecision(", start).takeIf { it > start } ?: text.length)
         assertFalse("恢复分支不得排队重建（防重建循环）", body.contains("scheduleHealRecreate"))
         assertFalse("恢复分支不得直接 recreate", body.contains("recreate()"))
     }
 
     @Test
     fun `无标记普通回前台不触发自愈重建`() {
-        val text = mainSource("SettingsActivity.kt")
+        val text = mainSource("SettingsUiChannelWatcher.kt")
 
-        val evaluateStart = text.indexOf("private fun evaluateUiChannelInstallResult()")
+        val evaluateStart = text.indexOf("fun evaluateUiChannelInstallResult()")
         assertTrue("判定方法定义缺失", evaluateStart >= 0)
-        val body = text.substring(evaluateStart, text.indexOf("private fun restoreUiChannelDecision(", evaluateStart))
+        val body = text.substring(evaluateStart, text.indexOf("fun restoreUiChannelDecision(", evaluateStart))
         val earlyReturn = body.indexOf("readUiInstallMarker() ?: return")
         val schedule = body.indexOf("scheduleHealRecreate()")
         assertTrue("无标记早退路径缺失", earlyReturn >= 0)

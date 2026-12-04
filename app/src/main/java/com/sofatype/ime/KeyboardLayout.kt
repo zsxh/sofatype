@@ -98,17 +98,13 @@ object KeyboardLayout {
         contentDescription = "分词：组合态内切分拼音（如 xi'an），选词后不上屏；无组合态时忽略",
     )
 
-    private fun row1TailCells(language: LanguageMode): List<Cell> = listOf(
-        when (language) {
-            LanguageMode.CHINESE -> Cell.KeyCell(segmentKey)
-            LanguageMode.ENGLISH -> iconCell("shift", KeyIcon.SHIFT, "上档切换")
-        },
-        iconCell("hide", KeyIcon.HIDE, "下屏，收起键盘"),
-    )
-
     fun rows(language: LanguageMode): List<KeyRow> = when (language) {
         LanguageMode.CHINESE -> listOf(
-            KeyRow(digitCells('1', '3') + Cell.Spacer + letterCells('a', 'g') + Cell.Spacer + row1TailCells(language)),
+            KeyRow(
+                KeyboardCellFactory.digitCells('1', '3') + Cell.Spacer +
+                    KeyboardCellFactory.letterCells('a', 'g') + Cell.Spacer +
+                    KeyboardCellFactory.row1TailCells(language)
+            ),
             englishRows[1],
             englishRows[2],
             englishRows[3],
@@ -118,12 +114,14 @@ object KeyboardLayout {
 
     private val englishRows: List<KeyRow> = listOf(
         KeyRow(
-            digitCells('1', '3') + Cell.Spacer + letterCells('a', 'g') + Cell.Spacer +
-                row1TailCells(LanguageMode.ENGLISH)
+            KeyboardCellFactory.digitCells('1', '3') + Cell.Spacer +
+                KeyboardCellFactory.letterCells('a', 'g') + Cell.Spacer +
+                KeyboardCellFactory.row1TailCells(LanguageMode.ENGLISH)
         ),
 
         KeyRow(
-            digitCells('4', '6') + Cell.Spacer + letterCells('h', 'n') + Cell.Spacer +
+            KeyboardCellFactory.digitCells('4', '6') + Cell.Spacer +
+                KeyboardCellFactory.letterCells('h', 'n') + Cell.Spacer +
                 listOf(
                     Cell.KeyCell(
                         Key(
@@ -137,25 +135,28 @@ object KeyboardLayout {
                             stateOptions = "中" to "英",
                         ),
                     ),
-                    iconCell("backspace", KeyIcon.BACKSPACE, "删除"),
+                    KeyboardCellFactory.iconCell("backspace", KeyIcon.BACKSPACE, "删除"),
                 ),
         ),
 
         KeyRow(
-            digitCells('7', '9') + Cell.Spacer + letterCells('o', 'u') + Cell.Spacer +
-                listOf(fnCell("symbols", "123_!", KeyAction.OpenSymbols, "进入符号键盘", KeyTextSize.TRIPLE)),
+            KeyboardCellFactory.digitCells('7', '9') + Cell.Spacer +
+                KeyboardCellFactory.letterCells('o', 'u') + Cell.Spacer +
+                listOf(
+                    KeyboardCellFactory.fnCell("symbols", "123_!", KeyAction.OpenSymbols, "进入符号键盘", KeyTextSize.TRIPLE),
+                ),
         ),
 
         KeyRow(
             listOf(
-                fnCell("dot_com", ".com", KeyAction.Text(".com"), ".com"),
-                charCell("digit_0", "0"),
-                charCell("at", "@"),
+                KeyboardCellFactory.fnCell("dot_com", ".com", KeyAction.Text(".com"), ".com"),
+                KeyboardCellFactory.charCell("digit_0", "0"),
+                KeyboardCellFactory.charCell("at", "@"),
                 Cell.Spacer,
-            ) + letterCells('v', 'z') +
+            ) + KeyboardCellFactory.letterCells('v', 'z') +
                 listOf(
-                    iconCell("cursor_left", KeyIcon.CURSOR_LEFT, "光标左移"),
-                    iconCell("cursor_right", KeyIcon.CURSOR_RIGHT, "光标右移"),
+                    KeyboardCellFactory.iconCell("cursor_left", KeyIcon.CURSOR_LEFT, "光标左移"),
+                    KeyboardCellFactory.iconCell("cursor_right", KeyIcon.CURSOR_RIGHT, "光标右移"),
                     Cell.Spacer,
                     Cell.KeyCell(
                         Key(
@@ -204,6 +205,11 @@ object KeyboardLayout {
     val letterKeyIds: Set<String> =
         allKeys().filter { key -> isSingleLetter(key.action) }.map { it.id }.toSet()
 
+    private fun isSingleLetter(action: KeyAction): Boolean {
+        val value = (action as? KeyAction.Text)?.value ?: return false
+        return value.length == 1 && value[0] in 'a'..'z'
+    }
+
     fun letterIdForKeyCode(keyCode: Int): String? {
         if (keyCode < 29 || keyCode > 54) return null
         return ('a' + (keyCode - 29)).toString()
@@ -231,57 +237,4 @@ object KeyboardLayout {
 
     fun langContentDescription(chinese: Boolean): String =
         if (chinese) "中英文切换，当前为中文" else "中英文切换，当前为英文"
-
-    private fun isSingleLetter(action: KeyAction): Boolean {
-        val value = (action as? KeyAction.Text)?.value ?: return false
-        return value.length == 1 && value[0] in 'a'..'z'
-    }
-
-    private fun charCell(id: String, label: String, description: String = label): Cell =
-        Cell.KeyCell(Key(id = id, action = KeyAction.Text(label), label = label, contentDescription = description))
-
-    private fun digitCells(from: Char, to: Char): List<Cell> = (from..to).map { charCell("digit_$it", it.toString()) }
-
-    private fun letterCells(from: Char, to: Char): List<Cell> = (from..to).map {
-        charCell(
-            it.toString(),
-            it.toString()
-        )
-    }
-
-    private fun fnCell(
-        id: String,
-        label: String,
-        action: KeyAction,
-        description: String,
-        textSize: KeyTextSize = KeyTextSize.SMALL,
-    ): Cell = Cell.KeyCell(
-        Key(
-            id = id,
-            action = action,
-            variant = KeyVariant.FUNCTION,
-            label = label,
-            textSize = textSize,
-            contentDescription = description,
-        ),
-    )
-
-    private fun iconCell(id: String, icon: KeyIcon, description: String): Cell = Cell.KeyCell(
-        Key(
-            id = id,
-            action = actionOfIcon(icon),
-            variant = KeyVariant.FUNCTION,
-            icon = icon,
-            textSize = KeyTextSize.SMALL,
-            contentDescription = description,
-        ),
-    )
-
-    private fun actionOfIcon(icon: KeyIcon): KeyAction = when (icon) {
-        KeyIcon.SHIFT -> KeyAction.ToggleCase
-        KeyIcon.HIDE -> KeyAction.HideSelf
-        KeyIcon.BACKSPACE -> KeyAction.Delete
-        KeyIcon.CURSOR_LEFT -> KeyAction.CursorLeft
-        KeyIcon.CURSOR_RIGHT -> KeyAction.CursorRight
-    }
 }

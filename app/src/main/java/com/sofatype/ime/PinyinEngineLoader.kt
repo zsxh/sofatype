@@ -9,11 +9,15 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
+class PinyinEngineAssets(
+    val openAsset: (String) -> InputStream,
+    val fullAssetPath: String,
+    val highFreqAssetPath: String,
+    val hotAssetPaths: List<String> = emptyList(),
+)
+
 class PinyinEngineLoader(
-    private val openAsset: (String) -> InputStream,
-    private val fullAssetPath: String,
-    private val highFreqAssetPath: String,
-    private val hotAssetPaths: List<String> = emptyList(),
+    private val assets: PinyinEngineAssets,
     private val threadFactory: (Runnable) -> Thread = { Thread(it, PRELOAD_THREAD_NAME) },
     private val onEngineReady: (scope: String, entryCount: Int) -> Unit = { _, _ -> },
     private val onLoadFailure: (scope: String, error: Throwable) -> Unit = { _, _ -> },
@@ -56,8 +60,8 @@ class PinyinEngineLoader(
     }
 
     internal fun preloadSequence() {
-        loadAndActivate(highFreqAssetPath, SCOPE_HIGH_FREQ)
-        loadAndActivate(fullAssetPath, SCOPE_FULL)
+        loadAndActivate(assets.highFreqAssetPath, SCOPE_HIGH_FREQ)
+        loadAndActivate(assets.fullAssetPath, SCOPE_FULL)
         if (engineForQuery() == null) {
             alwaysLog(TERMINAL_FAILURE_MESSAGE)
         }
@@ -66,7 +70,7 @@ class PinyinEngineLoader(
     @Suppress("TooGenericExceptionCaught")
     internal fun loadAndActivate(assetPath: String, scope: String) {
         val data = try {
-            openAsset(assetPath).use { DictFormat.read(it) }
+            assets.openAsset(assetPath).use { DictFormat.read(it) }
         } catch (t: Throwable) {
             onLoadFailure(scope, t)
             alwaysLog(failureMessage(scope, t))
@@ -98,11 +102,11 @@ class PinyinEngineLoader(
 
     @Suppress("TooGenericExceptionCaught")
     private fun loadHotDicts(): List<DictData> {
-        if (hotAssetPaths.isEmpty()) return emptyList()
-        val loaded = ArrayList<DictData>(hotAssetPaths.size)
-        for (path in hotAssetPaths) {
+        if (assets.hotAssetPaths.isEmpty()) return emptyList()
+        val loaded = ArrayList<DictData>(assets.hotAssetPaths.size)
+        for (path in assets.hotAssetPaths) {
             try {
-                openAsset(path).use { loaded.add(DictFormat.read(it)) }
+                assets.openAsset(path).use { loaded.add(DictFormat.read(it)) }
             } catch (t: Throwable) {
                 onLoadFailure(SCOPE_HOT, t)
                 alwaysLog(failureMessage(SCOPE_HOT, t))

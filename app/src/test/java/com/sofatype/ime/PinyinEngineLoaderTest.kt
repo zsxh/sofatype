@@ -65,9 +65,11 @@ class PinyinEngineLoaderTest {
         logged: ((String) -> Unit)? = null,
     ): PinyinEngineLoader =
         PinyinEngineLoader(
-            openAsset = openAsset,
-            fullAssetPath = "full.bin",
-            highFreqAssetPath = "highfreq.bin",
+            assets = PinyinEngineAssets(
+                openAsset = openAsset,
+                fullAssetPath = "full.bin",
+                highFreqAssetPath = "highfreq.bin",
+            ),
             onEngineReady = ready ?: { _, _ -> },
             onLoadFailure = failed ?: { _, _ -> },
             alwaysLog = logged ?: {},
@@ -204,9 +206,11 @@ class PinyinEngineLoaderTest {
 
         val latch = CountDownLatch(1)
         val asyncLoader = PinyinEngineLoader(
-            openAsset = mapOpenAsset("full.bin" to fullBytes(), "highfreq.bin" to highFreqBytes()),
-            fullAssetPath = "full.bin",
-            highFreqAssetPath = "highfreq.bin",
+            assets = PinyinEngineAssets(
+                openAsset = mapOpenAsset("full.bin" to fullBytes(), "highfreq.bin" to highFreqBytes()),
+                fullAssetPath = "full.bin",
+                highFreqAssetPath = "highfreq.bin",
+            ),
             onEngineReady = { _, _ -> latch.countDown() },
         )
         asyncLoader.startPreload()

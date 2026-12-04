@@ -45,14 +45,18 @@ class RemoteInputLoopbackTest {
                     PairingSession(
                         tokens = store,
                         tvName = "回环电视",
-                        onInput = { inputs.add(it) },
-                        onClear = { clears.incrementAndGet() },
-                        onCommit = { text, ack ->
-                            commits.add(text)
-                            val ok = commitResults.removeAt(0)
-                            ack(ok)
-                        },
-                        pairingUrlProvider = { pairingUrl },
+                        listener = PairingSessionListener(
+                            onInput = { inputs.add(it) },
+                            onClear = { clears.incrementAndGet() },
+                            onCommit = { text, ack ->
+                                commits.add(text)
+                                val ok = commitResults.removeAt(0)
+                                ack(ok)
+                            },
+                        ),
+                        hooks = PairingSessionHooks(
+                            pairingUrlProvider = { pairingUrl },
+                        ),
                     )
                 },
                 mainPageProvider = {

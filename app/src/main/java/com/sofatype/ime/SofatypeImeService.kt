@@ -42,10 +42,12 @@ class SofatypeImeService : InputMethodService() {
 
     private val pinyinEngineLoader: PinyinEngineLoader by lazy {
         PinyinEngineLoader(
-            openAsset = assets::open,
-            fullAssetPath = DICT_ASSET_PATH,
-            highFreqAssetPath = DICT_HIGH_FREQ_ASSET_PATH,
-            hotAssetPaths = listOf(DICT_HOT_ASSET_PATH),
+            assets = PinyinEngineAssets(
+                openAsset = assets::open,
+                fullAssetPath = DICT_ASSET_PATH,
+                highFreqAssetPath = DICT_HIGH_FREQ_ASSET_PATH,
+                hotAssetPaths = listOf(DICT_HOT_ASSET_PATH),
+            ),
             onEngineReady = { scope, entryCount ->
                 ImeTrace.d("pinyin engine ready scope=$scope entryCount=$entryCount")
             },

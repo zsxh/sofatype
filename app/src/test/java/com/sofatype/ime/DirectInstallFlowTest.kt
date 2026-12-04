@@ -21,10 +21,10 @@ class DirectInstallFlowTest {
 
     @Test
     fun `下载完成路径直接提交安装`() {
-        val text = mainSource("SettingsActivity.kt")
+        val text = mainSource("SettingsUpdateController.kt")
 
         assertTrue(
-            "下载完成应直接 submitInstall(release, file)（T51：确认语义由系统层承载）",
+            "下载完成应直接 submitInstall(release, file)（T51：确认语义由系统层承载；T114 组件化后随代码归属迁移）",
             text.contains("postIfCurrent(generation) { submitInstall(release, file) }"),
         )
     }

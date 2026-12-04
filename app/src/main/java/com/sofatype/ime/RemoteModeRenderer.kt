@@ -34,7 +34,7 @@ class RemoteModeRenderer(
         val state = RemoteUiState.of(
             serviceRunning = RemoteInputServerManager.isRunning(),
             pairedSessionActive = RemoteInputServerManager.hasPairedSession(),
-            clientCode = RemoteInputServerManager.pairedClientCode(),
+            clientCode = RemoteInputServerManager.pairingEvents.pairedClientCode,
         )
         renderSideCard(state)
         renderMainCardMode(state)
@@ -144,7 +144,7 @@ class RemoteModeRenderer(
     }
 
     private fun renderWaitingStatus() {
-        val noticeActive = RemoteInputServerManager.disconnectNoticeActive()
+        val noticeActive = RemoteInputServerManager.pairingEvents.isDisconnectNoticeActive
         if (noticeActive) {
             remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_idle)
             remoteStatusText?.text = RemoteUiText.STATUS_DISCONNECTED

@@ -56,37 +56,49 @@ object HotDictBuild {
             lines.add(tieredLine(w.word, listOf("0") + w.syllables))
             seen.add(w.word)
         }
+        val acc = HotMergeAccumulator(lines, seen, mainDictWords)
+        for (raw in hotLines) {
+            acc.accept(raw)
+        }
+        return Pair(
+            lines,
+            MergeStats(scelWords.size, scelSkipped, acc.hotTotal, acc.hotHit, acc.hotDup, acc.hotKept, acc.hotOver),
+        )
+    }
+
+    private class HotMergeAccumulator(
+        private val lines: ArrayList<String>,
+        private val seen: HashSet<String>,
+        private val mainDictWords: Set<String>,
+    ) {
+        var hotTotal = 0
         var hotHit = 0
         var hotDup = 0
         var hotKept = 0
-        var hotTotal = 0
         var hotOver = 0
-        for (raw in hotLines) {
+
+        fun accept(raw: String) {
             val line = raw.trim()
-            if (line.isEmpty()) continue
+            if (line.isEmpty()) return
             hotTotal++
             val columns = line.split(' ').filter { it.isNotEmpty() }
             val word = columns.first()
             val syllableCount = columns.size - 3
             if (overSpd1Limit(word, syllableCount)) {
                 hotOver++
-                continue
+                return
             }
             if (word in mainDictWords) {
                 hotHit++
-                continue
+                return
             }
             if (!seen.add(word)) {
                 hotDup++
-                continue
+                return
             }
             lines.add(tieredLine(word, columns.drop(2)))
             hotKept++
         }
-        return Pair(
-            lines,
-            MergeStats(scelWords.size, scelSkipped, hotTotal, hotHit, hotDup, hotKept, hotOver),
-        )
     }
 
     fun sha256Hex(file: File): String {

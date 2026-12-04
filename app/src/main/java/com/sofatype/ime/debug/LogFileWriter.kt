@@ -118,20 +118,9 @@ class LogFileWriter(
             } else {
                 lines
             }
-            writeToDisk(outLines)
+            LogFileDisk.writeLines(logFile, outLines)
         } catch (e: IOException) {
             degrade(e)
-        }
-    }
-
-    private fun writeToDisk(lines: List<String>) {
-        FileOutputStream(logFile, true).use { out ->
-            val sb = StringBuilder()
-            for (line in lines) {
-                sb.append(line).append('\n')
-            }
-            out.write(sb.toString().toByteArray(Charsets.UTF_8))
-            out.flush()
         }
     }
 

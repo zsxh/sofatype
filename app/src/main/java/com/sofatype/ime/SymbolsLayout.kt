@@ -51,34 +51,6 @@ object SymbolsLayout {
         contentDescription = "完成",
     )
 
-    private fun toggleWidthKey(): Cell = Cell.KeyCell(
-        Key(
-            id = TOGGLE_WIDTH_ID,
-            action = KeyAction.ToggleWidth,
-            variant = KeyVariant.FUNCTION,
-            label = "全/半",
-            textSize = KeyTextSize.TRIPLE,
-            contentDescription = "全角半角切换",
-
-            stateOptions = "全" to "半",
-        ),
-    )
-
-    private fun backKey(): Cell = Cell.KeyCell(
-        Key(
-            id = BACK_ID,
-            action = KeyAction.BackToLetters,
-            variant = KeyVariant.FUNCTION,
-            label = "返回",
-            textSize = KeyTextSize.SMALL,
-            contentDescription = "返回字母键盘",
-        ),
-    )
-
-    private fun hideKey(): Cell = iconKey("hide", KeyIcon.HIDE, "下屏，收起键盘")
-
-    private fun deleteKey(): Cell = iconKey("delete", KeyIcon.BACKSPACE, "删除")
-
     private val fullWidthSymbols: List<List<String>> = listOf(
         listOf("，", "。", "、", "？", "！", "；", "："),
         listOf("“", "”", "‘", "’", "（", "）", "《"),
@@ -103,7 +75,7 @@ object SymbolsLayout {
         val prefix = if (width == SymbolsWidth.FULL_WIDTH) "fw" else "hw"
         return symbols.mapIndexed { rowIndex, row ->
             row.mapIndexed { colIndex, sym ->
-                symbolKey("${prefix}_r${rowIndex + 1}c${colIndex + 1}", sym)
+                SymbolsCellFactory.symbolKey("${prefix}_r${rowIndex + 1}c${colIndex + 1}", sym)
             }
         }
     }
@@ -116,22 +88,27 @@ object SymbolsLayout {
         return listOf(
 
             KeyRow(
-                digitCells('1', '3') + Cell.Spacer + symbolCells(windowed[0]) + Cell.Spacer +
-                    listOf(toggleWidthKey(), hideKey()),
+                KeyboardCellFactory.digitCells('1', '3') + Cell.Spacer +
+                    SymbolsCellFactory.symbolCells(windowed[0]) + Cell.Spacer +
+                    listOf(SymbolsCellFactory.toggleWidthKey(), SymbolsCellFactory.hideKey()),
             ),
 
             KeyRow(
-                digitCells('4', '6') + Cell.Spacer + symbolCells(windowed[1]) + Cell.Spacer +
-                    listOf(backKey(), deleteKey()),
+                KeyboardCellFactory.digitCells('4', '6') + Cell.Spacer +
+                    SymbolsCellFactory.symbolCells(windowed[1]) + Cell.Spacer +
+                    listOf(SymbolsCellFactory.backKey(), SymbolsCellFactory.deleteKey()),
             ),
 
             KeyRow(
-                digitCells('7', '9') + Cell.Spacer + symbolCells(windowed[2]),
+                KeyboardCellFactory.digitCells('7', '9') + Cell.Spacer + SymbolsCellFactory.symbolCells(windowed[2]),
             ),
 
             KeyRow(
-                listOf(dotComCell(), Cell.KeyCell(digitZeroKey()), Cell.KeyCell(atKey())) +
-                    Cell.Spacer + symbolCells(windowed[3]),
+                listOf(
+                    SymbolsCellFactory.dotComCell(),
+                    Cell.KeyCell(SymbolsCellFactory.digitZeroKey()),
+                    Cell.KeyCell(SymbolsCellFactory.atKey()),
+                ) + Cell.Spacer + SymbolsCellFactory.symbolCells(windowed[3]),
             ),
         )
     }
@@ -155,59 +132,4 @@ object SymbolsLayout {
     }
 
     fun realRowIndex(windowRow: Int, windowOffset: Int): Int = windowRow - 1 + windowOffset
-
-    private fun symbolKey(id: String, symbol: String): Key = Key(
-        id = id,
-        action = KeyAction.Text(symbol),
-        label = symbol,
-        textSize = if (symbol.length >= 2) KeyTextSize.DENSE else KeyTextSize.NORMAL,
-        contentDescription = symbol,
-    )
-
-    private fun symbolCells(keys: List<Key>): List<Cell> = keys.map { Cell.KeyCell(it) }
-
-    private fun dotComCell(): Cell = Cell.KeyCell(
-        Key(
-            id = "dot_com",
-            action = KeyAction.Text(".com"),
-            variant = KeyVariant.FUNCTION,
-            label = ".com",
-            textSize = KeyTextSize.SMALL,
-            contentDescription = ".com",
-        ),
-    )
-
-    private fun digitZeroKey(): Key = Key(
-        id = "digit_0",
-        action = KeyAction.Text("0"),
-        label = "0",
-        contentDescription = "0"
-    )
-
-    private fun atKey(): Key = Key(id = "at", action = KeyAction.Text("@"), label = "@", contentDescription = "@")
-
-    private fun digitCells(from: Char, to: Char): List<Cell> =
-        (from..to).map { charCell("digit_$it", it.toString()) }
-
-    private fun charCell(id: String, label: String): Cell =
-        Cell.KeyCell(Key(id = id, action = KeyAction.Text(label), label = label, contentDescription = label))
-
-    private fun iconKey(id: String, icon: KeyIcon, description: String): Cell = Cell.KeyCell(
-        Key(
-            id = id,
-            action = actionOfIcon(icon),
-            variant = KeyVariant.FUNCTION,
-            icon = icon,
-            textSize = KeyTextSize.SMALL,
-            contentDescription = description,
-        ),
-    )
-
-    private fun actionOfIcon(icon: KeyIcon): KeyAction = when (icon) {
-        KeyIcon.SHIFT -> KeyAction.ToggleCase
-        KeyIcon.HIDE -> KeyAction.HideSelf
-        KeyIcon.BACKSPACE -> KeyAction.Delete
-        KeyIcon.CURSOR_LEFT -> KeyAction.CursorLeft
-        KeyIcon.CURSOR_RIGHT -> KeyAction.CursorRight
-    }
 }

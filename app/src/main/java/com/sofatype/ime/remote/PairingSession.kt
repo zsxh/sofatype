@@ -1,27 +1,26 @@
 package com.sofatype.ime.remote
 
+class PairingSessionListener(
+    val onInput: (String) -> Unit = {},
+    val onClear: () -> Unit = {},
+    val onCommit: (text: String, ack: (Boolean) -> Unit) -> Unit = { _, _ -> },
+    val onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -> Unit = { _, _, _ -> },
+    val onPairedSessionClosed: () -> Unit = {},
+)
+
+class PairingSessionHooks(
+    val logEvent: (String) -> Unit = {},
+    val onConnectionAttached: (sender: WsMessageSender, close: (Int) -> Unit) -> Unit = { _, _ -> },
+    val pairingUrlProvider: () -> String? = { null },
+    val clientCodeProvider: () -> String? = { null },
+)
+
 class PairingSession(
     private val tokens: PairingTokenStore,
     private val tvName: String,
+    private val listener: PairingSessionListener = PairingSessionListener(),
+    private val hooks: PairingSessionHooks = PairingSessionHooks(),
     private val charLimit: Int = DEFAULT_CHAR_LIMIT,
-
-    private val logEvent: (String) -> Unit = {},
-
-    private val onInput: (String) -> Unit = {},
-
-    private val onClear: () -> Unit = {},
-
-    private val onCommit: (text: String, ack: (Boolean) -> Unit) -> Unit = { _, _ -> },
-
-    private val onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -> Unit = { _, _, _ -> },
-
-    private val onPairedSessionClosed: () -> Unit = {},
-
-    private val onConnectionAttached: (sender: WsMessageSender, close: (Int) -> Unit) -> Unit = { _, _ -> },
-
-    private val pairingUrlProvider: () -> String? = { null },
-
-    private val clientCodeProvider: () -> String? = { null },
 ) : WsSessionDelegate {
 
     private var paired = false
@@ -32,11 +31,11 @@ class PairingSession(
     override fun attachConnection(sender: WsMessageSender, close: (Int) -> Unit) {
         this.sender = sender
 
-        onConnectionAttached(sender, close)
+        hooks.onConnectionAttached(sender, close)
     }
 
     override fun onSessionClosed() {
-        if (paired) onPairedSessionClosed()
+        if (paired) listener.onPairedSessionClosed()
     }
 
     @Suppress("ReturnCount")
@@ -45,24 +44,24 @@ class PairingSession(
             MinimalJson.parseTopLevelObjectTyped(text)
         } catch (_: MinimalJson.JsonParseException) {
             if (paired) {
-                logEvent("业务消息忽略：不是合法 JSON 对象")
+                hooks.logEvent("业务消息忽略：不是合法 JSON 对象")
                 return WsReply.None
             }
-            logEvent("配对被拒：消息不是合法 JSON 对象")
+            hooks.logEvent("配对被拒：消息不是合法 JSON 对象")
             return rejected()
         }
         val type = (fields[KEY_TYPE] as? MinimalJson.Value.Str)?.value
         if (type == MSG_HELLO) {
             return if (tokens.consume((fields[KEY_TOKEN] as? MinimalJson.Value.Str)?.value)) {
                 paired = true
-                logEvent("配对成功：token 已消费失效")
+                hooks.logEvent("配对成功：token 已消费失效")
 
                 val deviceType = DeviceType.fromCode((fields[KEY_DEVICE_TYPE] as? MinimalJson.Value.Str)?.value)
                 val deviceKey = sanitizeDeviceKey((fields[KEY_DEVICE_KEY] as? MinimalJson.Value.Str)?.value)
-                onPaired((fields[KEY_DEVICE_NAME] as? MinimalJson.Value.Str)?.value, deviceType, deviceKey)
+                listener.onPaired((fields[KEY_DEVICE_NAME] as? MinimalJson.Value.Str)?.value, deviceType, deviceKey)
                 WsReply.Text(buildState(connected = true))
             } else {
-                logEvent("配对被拒：token 缺失、无效或已使用")
+                hooks.logEvent("配对被拒：token 缺失、无效或已使用")
                 rejected()
             }
         }
@@ -71,21 +70,21 @@ class PairingSession(
         }
         return when (val message = RemoteInputMessages.dispatch(fields)) {
             is RemoteInputMessage.Input -> {
-                onInput(message.text)
+                listener.onInput(message.text)
                 WsReply.None
             }
             RemoteInputMessage.Clear -> {
-                onClear()
+                listener.onClear()
                 WsReply.None
             }
             is RemoteInputMessage.Commit -> {
-                logEvent("收到上屏指令，写入电视输入框")
-                onCommit(RemoteTextBuffer.clamp(message.text, charLimit), ::ackCommit)
+                hooks.logEvent("收到上屏指令，写入电视输入框")
+                listener.onCommit(RemoteTextBuffer.clamp(message.text, charLimit), ::ackCommit)
                 WsReply.None
             }
             RemoteInputMessage.Ignore -> WsReply.None
             RemoteInputMessage.Disconnect -> {
-                logEvent("收到手机端断连通知（disconnect）")
+                hooks.logEvent("收到手机端断连通知（disconnect）")
                 WsReply.None
             }
         }
@@ -103,12 +102,12 @@ class PairingSession(
 
     private fun buildState(connected: Boolean): String {
         val urlField = if (connected) {
-            pairingUrlProvider()?.let { ",\"url\":\"${MinimalJson.escape(it)}\"" } ?: ""
+            hooks.pairingUrlProvider()?.let { ",\"url\":\"${MinimalJson.escape(it)}\"" } ?: ""
         } else {
             ""
         }
         val clientCodeField = if (connected) {
-            clientCodeProvider()?.let { ",\"clientCode\":\"${MinimalJson.escape(it)}\"" } ?: ""
+            hooks.clientCodeProvider()?.let { ",\"clientCode\":\"${MinimalJson.escape(it)}\"" } ?: ""
         } else {
             ""
         }

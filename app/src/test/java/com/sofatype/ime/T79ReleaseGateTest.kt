@@ -18,7 +18,7 @@ class T79ReleaseGateTest {
     @Test
     fun `远程启动入口无构建类型门控`() {
         val startIdx = manager.indexOf("fun start(context: Context)")
-        val internalIdx = manager.indexOf("private fun startInternal(context: Context)")
+        val internalIdx = manager.indexOf("internal fun startInternal(context: Context)")
         assertTrue("start() 入口声明须存在", startIdx >= 0 && internalIdx > startIdx)
         val startBody = manager.substring(startIdx, internalIdx)
         assertFalse(
@@ -33,18 +33,21 @@ class T79ReleaseGateTest {
 
     @Test
     fun `debug专属走查通道门控保持不动`() {
+        val idleWatch = mainSource("remote/RemoteIdleWatch.kt")
+        val networkWatcher = mainSource("remote/RemoteNetworkWatcher.kt")
+        val debugGates = Regex(Regex.escape("if (!BuildConfig.DEBUG)"))
         assertEquals(
-            "Manager 内 BuildConfig.DEBUG 兜底须恰为 2 处（两个 debug 走查通道）",
+            "两个 debug 走查通道的 BuildConfig.DEBUG 兜底须恰为 2 处（决策 21 口径不动，T114 组件化后随代码归属分居两文件）",
             2,
-            Regex(Regex.escape("if (!BuildConfig.DEBUG)")).findAll(manager).count(),
+            debugGates.findAll(idleWatch).count() + debugGates.findAll(networkWatcher).count(),
         )
         assertTrue(
             "debugConnectedIdleExpire 门控文案须保留（决策 21 口径不动）",
-            manager.contains("已连接无活动模拟入口仅 debug 构建可用"),
+            idleWatch.contains("已连接无活动模拟入口仅 debug 构建可用"),
         )
         assertTrue(
             "debugNetworkChange 门控文案须保留（决策 21 口径不动）",
-            manager.contains("网络变化模拟入口仅 debug 构建可用"),
+            networkWatcher.contains("网络变化模拟入口仅 debug 构建可用"),
         )
 
         val debugReceiver = File("src/debug/java/com/sofatype/ime/remote/RemoteServerDebugReceiver.kt").readText()

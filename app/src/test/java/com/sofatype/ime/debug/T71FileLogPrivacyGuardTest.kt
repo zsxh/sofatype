@@ -130,7 +130,8 @@ class T71FileLogPrivacyGuardTest {
         val manager = mainSource("remote/RemoteInputServerManager.kt")
         assertTrue(manager.contains("Timber.tag(TAG).i(\"远程输入服务已启动："))
         assertTrue(manager.contains("Timber.tag(TAG).i(\"远程输入服务已停止，监听已关闭，配对 token 已作废\")"))
-        assertTrue(manager.contains("logEvent = { Timber.tag(TAG).i(it) }"))
+        val sessionFactory = mainSource("remote/RemoteSessionFactory.kt")
+        assertTrue(sessionFactory.contains("logEvent = { Timber.tag(RemoteInputServerManager.TAG).i(it) }"))
 
         val testTyping = mainSource("TestTypingActivity.kt")
         assertTrue(testTyping.contains("Timber.tag(FOCUS_LOG_TAG).i(\"pre-IME BACK：返回设置页\")"))

@@ -46,44 +46,48 @@ class RemoteFullChainIntegrationTest {
                     session = PairingSession(
                         tokens = tokens,
                         tvName = "回环电视",
-                        onInput = { text ->
-                            buffer.set(text)
-                            codes.touch(pinnedKey, System.currentTimeMillis())
-                        },
-                        onClear = { buffer.clear() },
-                        onCommit = { text, ack ->
-                            val ok = commitOkQueue.removeAt(0)
-                            val aftermath = RemoteCommitAftermath.of(ok)
-                            ack(aftermath.acknowledge)
-                            if (aftermath.clearRemoteBuffer) buffer.clear()
-                        },
-                        onPaired = { _, deviceType, deviceKey ->
-                            val connection = sessionControls[session]
-                                ?: throw AssertionError("配对回调先于连接挂载（onConnectionAttached 未生效）")
-                            val replaced = registry.attach(session, connection)
-                            replaced?.let { old ->
-                                old.sender.send("""{"type":"${PairingSession.MSG_REPLACED}"}""")
-                                old.close(PairingSession.CLOSE_REPLACED)
-                            }
-                            val token = tokens.issue()
-                            pairingUrl = "http://10.0.2.15:$port/?token=$token"
-                            pairedClientCode = codes.issue(deviceKey, deviceType, System.currentTimeMillis())
-                            pinnedKey = deviceKey
-                            codes.pin(deviceKey)
-                        },
-                        onPairedSessionClosed = {
-                            if (registry.detachIfCurrent(session)) {
-                                pairedClientCode = null
-                                pinnedKey = null
-                                codes.unpin()
-                                buffer.clear()
-                            }
-                        },
-                        onConnectionAttached = { sender, close ->
-                            sessionControls[session] = PairedConnection(sender, close)
-                        },
-                        pairingUrlProvider = { pairingUrl },
-                        clientCodeProvider = { pairedClientCode?.text },
+                        listener = PairingSessionListener(
+                            onInput = { text ->
+                                buffer.set(text)
+                                codes.touch(pinnedKey, System.currentTimeMillis())
+                            },
+                            onClear = { buffer.clear() },
+                            onCommit = { text, ack ->
+                                val ok = commitOkQueue.removeAt(0)
+                                val aftermath = RemoteCommitAftermath.of(ok)
+                                ack(aftermath.acknowledge)
+                                if (aftermath.clearRemoteBuffer) buffer.clear()
+                            },
+                            onPaired = { _, deviceType, deviceKey ->
+                                val connection = sessionControls[session]
+                                    ?: throw AssertionError("配对回调先于连接挂载（onConnectionAttached 未生效）")
+                                val replaced = registry.attach(session, connection)
+                                replaced?.let { old ->
+                                    old.sender.send("""{"type":"${PairingSession.MSG_REPLACED}"}""")
+                                    old.close(PairingSession.CLOSE_REPLACED)
+                                }
+                                val token = tokens.issue()
+                                pairingUrl = "http://10.0.2.15:$port/?token=$token"
+                                pairedClientCode = codes.issue(deviceKey, deviceType, System.currentTimeMillis())
+                                pinnedKey = deviceKey
+                                codes.pin(deviceKey)
+                            },
+                            onPairedSessionClosed = {
+                                if (registry.detachIfCurrent(session)) {
+                                    pairedClientCode = null
+                                    pinnedKey = null
+                                    codes.unpin()
+                                    buffer.clear()
+                                }
+                            },
+                        ),
+                        hooks = PairingSessionHooks(
+                            onConnectionAttached = { sender, close ->
+                                sessionControls[session] = PairedConnection(sender, close)
+                            },
+                            pairingUrlProvider = { pairingUrl },
+                            clientCodeProvider = { pairedClientCode?.text },
+                        ),
                     )
                     session
                 },

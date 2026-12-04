@@ -6,6 +6,13 @@ style:
   # T111（拍板点 a）：ReturnCount 阈值 2 → 4，配置层承认卫语句早返回风格（detekt 1.23.8 配置键 max，默认 2）
   ReturnCount:
     max: 4
+complexity:
+  # T114（拍板点 a · D 路线）：LongParameterList 校准（detekt 1.23.8 判定为 >= 阈值即报，默认 function 6 / constructor 7）。
+  # 校准依据（实测）：UpdateHttp.downloadToFile 恰 6 参（6/6 边界）、HotDictBuild.MergeStats 恰 7 参（7/7 边界，非 data class
+  # 不受默认 ignoreDataClasses 豁免）——两条均为数据聚合/下载操作签名，拆参数对象无收益；校准后 7 参函数 / 8 参构造仍拦截（更差值不放宽）。
+  LongParameterList:
+    functionThreshold: 7
+    constructorThreshold: 8
 # T107 B 类留痕：LogFileWriter.kt 的 ${discardKb} 形态被 T71 源码契约测试钉住（不改动 T71 拍板口径），
 # autoCorrect 的 StringTemplate 改写会破坏该契约测试，故此文件路径限定放行。
 formatting:

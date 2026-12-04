@@ -11,30 +11,10 @@ class PairingSessionTest {
     private fun newSession(
         store: PairingTokenStore = PairingTokenStore(),
         tvName: String = "测试电视",
+        listener: PairingSessionListener = PairingSessionListener(),
+        hooks: PairingSessionHooks = PairingSessionHooks(),
         charLimit: Int = 200,
-        log: (String) -> Unit = {},
-        onInput: (String) -> Unit = {},
-        onClear: () -> Unit = {},
-        onCommit: (text: String, ack: (Boolean) -> Unit) -> Unit = { _, _ -> },
-        onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -> Unit = { _, _, _ -> },
-        onPairedSessionClosed: () -> Unit = {},
-        onConnectionAttached: (WsMessageSender, (Int) -> Unit) -> Unit = { _, _ -> },
-        pairingUrl: () -> String? = { null },
-        clientCode: () -> String? = { null },
-    ) = PairingSession(
-        store,
-        tvName,
-        charLimit,
-        log,
-        onInput,
-        onClear,
-        onCommit,
-        onPaired,
-        onPairedSessionClosed,
-        onConnectionAttached,
-        pairingUrl,
-        clientCode,
-    )
+    ) = PairingSession(store, tvName, listener, hooks, charLimit)
 
     private fun helloJson(token: String?): String =
         if (token == null) {
@@ -155,7 +135,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val events = mutableListOf<String>()
-        val session = newSession(store, log = { events.add(it) })
+        val session = newSession(store, hooks = PairingSessionHooks(logEvent = { events.add(it) }))
         session.onTextMessage(helloJson(token))
         assertTrue(events.isNotEmpty())
         assertTrue(events.none { it.contains(token) })
@@ -167,7 +147,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val received = mutableListOf<String>()
-        val session = newSession(store, onInput = { received.add(it) })
+        val session = newSession(store, listener = PairingSessionListener(onInput = { received.add(it) }))
         session.onTextMessage(helloJson(token))
         val reply = session.onTextMessage("""{"type":"input","text":"客厅"}""")
         assertEquals(WsReply.None, reply)
@@ -179,7 +159,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         var cleared = 0
-        val session = newSession(store, onClear = { cleared++ })
+        val session = newSession(store, listener = PairingSessionListener(onClear = { cleared++ }))
         session.onTextMessage(helloJson(token))
         assertEquals(WsReply.None, session.onTextMessage("""{"type":"clear"}"""))
         assertEquals(1, cleared)
@@ -190,7 +170,11 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         store.issue()
         var callbackCount = 0
-        val session = newSession(store, onInput = { callbackCount++ }, onClear = { callbackCount++ })
+        val listener = PairingSessionListener(
+            onInput = { callbackCount++ },
+            onClear = { callbackCount++ },
+        )
+        val session = newSession(store, listener = listener)
         assertEquals(WsReply.None, session.onTextMessage("""{"type":"input","text":"早到"}"""))
         assertEquals(WsReply.None, session.onTextMessage("""{"type":"clear"}"""))
         assertEquals(0, callbackCount)
@@ -207,9 +191,13 @@ class PairingSessionTest {
         val events = mutableListOf<String>()
         val session = newSession(
             store,
-            log = { events.add(it) },
-            onInput = { callbackCount++ },
-            onClear = { callbackCount++ },
+            listener = PairingSessionListener(
+                onInput = { callbackCount++ },
+                onClear = { callbackCount++ },
+            ),
+            hooks = PairingSessionHooks(
+                logEvent = { events.add(it) },
+            ),
         )
         session.onTextMessage(helloJson(token))
 
@@ -250,7 +238,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val events = mutableListOf<String>()
-        val session = newSession(store, log = { events.add(it) })
+        val session = newSession(store, hooks = PairingSessionHooks(logEvent = { events.add(it) }))
         session.onTextMessage(helloJson(token))
         session.onTextMessage("""{"type":"input","text":"绝密内容XYZ"}""")
         session.onTextMessage("""{"type":"commit","text":"绝密上屏ABC"}""")
@@ -264,7 +252,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val received = mutableListOf<String>()
-        val session = newSession(store, onCommit = { text, _ -> received.add(text) })
+        val session = newSession(store, listener = PairingSessionListener(onCommit = { text, _ -> received.add(text) }))
         session.onTextMessage(helloJson(token))
         val reply = session.onTextMessage("""{"type":"commit","text":"客厅"}""")
 
@@ -277,7 +265,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         store.issue()
         var callbackCount = 0
-        val session = newSession(store, onCommit = { _, _ -> callbackCount++ })
+        val session = newSession(store, listener = PairingSessionListener(onCommit = { _, _ -> callbackCount++ }))
         assertEquals(WsReply.None, session.onTextMessage("""{"type":"commit","text":"早到的上屏"}"""))
         assertEquals(0, callbackCount)
 
@@ -292,7 +280,8 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val received = mutableListOf<String>()
-        val session = newSession(store, charLimit = 5, onCommit = { text, _ -> received.add(text) })
+        val listener = PairingSessionListener(onCommit = { text, _ -> received.add(text) })
+        val session = newSession(store, charLimit = 5, listener = listener)
         session.onTextMessage(helloJson(token))
         session.onTextMessage("""{"type":"commit","text":"一二三四五六七八九十"}""")
         assertEquals(listOf("一二三四五"), received)
@@ -311,10 +300,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val sender = RecordingSender()
-        val session = newSession(
-            store,
-            onCommit = { _, ack -> ack(true) },
-        )
+        val session = newSession(store, listener = PairingSessionListener(onCommit = { _, ack -> ack(true) }))
         session.attachConnection(sender) { _ -> }
         session.onTextMessage(helloJson(token))
         session.onTextMessage("""{"type":"commit","text":"客厅"}""")
@@ -328,10 +314,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val sender = RecordingSender()
-        val session = newSession(
-            store,
-            onCommit = { _, ack -> ack(false) },
-        )
+        val session = newSession(store, listener = PairingSessionListener(onCommit = { _, ack -> ack(false) }))
         session.attachConnection(sender) { _ -> }
         session.onTextMessage(helloJson(token))
         session.onTextMessage("""{"type":"commit","text":"客厅"}""")
@@ -346,10 +329,12 @@ class PairingSessionTest {
         var handled = false
         val session = newSession(
             store,
-            onCommit = { _, ack ->
-                ack(true)
-                handled = true
-            },
+            listener = PairingSessionListener(
+                onCommit = { _, ack ->
+                    ack(true)
+                    handled = true
+                },
+            ),
         )
         session.onTextMessage(helloJson(token))
         session.onTextMessage("""{"type":"commit","text":"客厅"}""")
@@ -360,7 +345,7 @@ class PairingSessionTest {
     fun commitAckFailureReturnIsIgnoredBySession() {
         val store = PairingTokenStore()
         val token = store.issue()
-        val session = newSession(store, onCommit = { _, ack -> ack(true) })
+        val session = newSession(store, listener = PairingSessionListener(onCommit = { _, ack -> ack(true) }))
         session.attachConnection({ _ -> false }) { _ -> }
         session.onTextMessage(helloJson(token))
         val reply = session.onTextMessage("""{"type":"commit","text":"客厅"}""")
@@ -372,7 +357,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val names = mutableListOf<String?>()
-        val session = newSession(store, onPaired = { name, _, _ -> names.add(name) })
+        val session = newSession(store, listener = PairingSessionListener(onPaired = { name, _, _ -> names.add(name) }))
         session.onTextMessage(helloJson(token))
         assertEquals(listOf<String?>("browser"), names)
     }
@@ -382,7 +367,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         var callbackCount = 0
-        val session = newSession(store, onPaired = { _, _, _ -> callbackCount++ })
+        val session = newSession(store, listener = PairingSessionListener(onPaired = { _, _, _ -> callbackCount++ }))
         session.onTextMessage(helloJson(null))
         session.onTextMessage(helloJson("wrong-guess"))
         session.onTextMessage(helloJson(token))
@@ -395,7 +380,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val names = mutableListOf<String?>()
-        val session = newSession(store, onPaired = { name, _, _ -> names.add(name) })
+        val session = newSession(store, listener = PairingSessionListener(onPaired = { name, _, _ -> names.add(name) }))
         session.onTextMessage("""{"type":"hello","token":"$token"}""")
         assertEquals(listOf<String?>(null), names)
     }
@@ -406,7 +391,9 @@ class PairingSessionTest {
         val paired = mutableListOf<Triple<String?, DeviceType, String?>>()
         val session = newSession(
             store,
-            onPaired = { name, type, key -> paired.add(Triple(name, type, key)) },
+            listener = PairingSessionListener(
+                onPaired = { name, type, key -> paired.add(Triple(name, type, key)) },
+            ),
         )
         session.onTextMessage(
             """{"type":"hello","token":"${store.issue()}",""" +
@@ -422,9 +409,9 @@ class PairingSessionTest {
     fun missingOrUnknownDeviceTypeFallsBackToBrowser() {
         val store = PairingTokenStore()
         val types = mutableListOf<DeviceType>()
-        var session = newSession(store, onPaired = { _, type, _ -> types.add(type) })
+        var session = newSession(store, listener = PairingSessionListener(onPaired = { _, type, _ -> types.add(type) }))
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}"}""")
-        session = newSession(store, onPaired = { _, type, _ -> types.add(type) })
+        session = newSession(store, listener = PairingSessionListener(onPaired = { _, type, _ -> types.add(type) }))
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceType":"robot"}""")
         assertEquals(listOf(DeviceType.BROWSER, DeviceType.BROWSER), types)
     }
@@ -434,7 +421,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val types = mutableListOf<DeviceType>()
-        val session = newSession(store, onPaired = { _, type, _ -> types.add(type) })
+        val session = newSession(store, listener = PairingSessionListener(onPaired = { _, type, _ -> types.add(type) }))
         val reply = session.onTextMessage("""{"type":"hello","token":"$token","deviceType":7}""")
         assertTrue(reply is WsReply.Text)
         assertEquals(listOf(DeviceType.BROWSER), types)
@@ -445,13 +432,13 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val oversized = "x".repeat(129)
         val paired = mutableListOf<Pair<DeviceType, String?>>()
-        var session = newSession(store, onPaired = { _, t, k -> paired.add(t to k) })
+        var session = newSession(store, listener = PairingSessionListener(onPaired = { _, t, k -> paired.add(t to k) }))
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceType":"apple","deviceKey":"  "}""")
-        session = newSession(store, onPaired = { _, t, k -> paired.add(t to k) })
+        session = newSession(store, listener = PairingSessionListener(onPaired = { _, t, k -> paired.add(t to k) }))
         session.onTextMessage(
             """{"type":"hello","token":"${store.issue()}","deviceType":"apple","deviceKey":"$oversized"}"""
         )
-        session = newSession(store, onPaired = { _, t, k -> paired.add(t to k) })
+        session = newSession(store, listener = PairingSessionListener(onPaired = { _, t, k -> paired.add(t to k) }))
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceType":"apple"}""")
         assertEquals(3, paired.size)
         assertTrue(paired.all { it.second == null })
@@ -463,7 +450,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val key = "y".repeat(128)
         var received: String? = null
-        val session = newSession(store, onPaired = { _, _, k -> received = k })
+        val session = newSession(store, listener = PairingSessionListener(onPaired = { _, _, k -> received = k }))
         session.onTextMessage("""{"type":"hello","token":"${store.issue()}","deviceKey":"$key"}""")
         assertEquals(key, received)
     }
@@ -472,7 +459,7 @@ class PairingSessionTest {
     fun connectedStateCarriesClientCode() {
         val store = PairingTokenStore()
         val token = store.issue()
-        val session = newSession(store, clientCode = { "微信设备 01" })
+        val session = newSession(store, hooks = PairingSessionHooks(clientCodeProvider = { "微信设备 01" }))
         val reply = session.onTextMessage(helloJson(token))
         val body = (reply as WsReply.Text).text
         assertTrue(body, body.contains(""""clientCode":"微信设备 01""""))
@@ -494,7 +481,7 @@ class PairingSessionTest {
     fun rejectedStateDoesNotCarryClientCode() {
         val store = PairingTokenStore()
         store.issue()
-        val session = newSession(store, clientCode = { "微信设备 01" })
+        val session = newSession(store, hooks = PairingSessionHooks(clientCodeProvider = { "微信设备 01" }))
         val reply = session.onTextMessage(helloJson("wrong-guess"))
         val body = (reply as WsReply.TextThenClose).text
         assertFalse(body, body.contains(""""clientCode""""))
@@ -504,7 +491,7 @@ class PairingSessionTest {
     fun connectedStateEscapesClientCode() {
         val store = PairingTokenStore()
         val token = store.issue()
-        val session = newSession(store, clientCode = { """带"引号"代号""" })
+        val session = newSession(store, hooks = PairingSessionHooks(clientCodeProvider = { """带"引号"代号""" }))
         val reply = session.onTextMessage(helloJson(token))
         val fields = MinimalJson.parseTopLevelObject((reply as WsReply.Text).text)
         assertEquals("""带"引号"代号""", fields["clientCode"])
@@ -517,10 +504,12 @@ class PairingSessionTest {
         var closeCode = 0
         val session = newSession(
             store,
-            onConnectionAttached = { sender, close ->
-                attachedSender = sender
-                close(PairingSession.CLOSE_REPLACED)
-            },
+            hooks = PairingSessionHooks(
+                onConnectionAttached = { sender, close ->
+                    attachedSender = sender
+                    close(PairingSession.CLOSE_REPLACED)
+                },
+            ),
         )
         session.attachConnection({ _ -> true }) { code -> closeCode = code }
         assertTrue(attachedSender != null)
@@ -532,7 +521,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         var closedCount = 0
-        val session = newSession(store, onPairedSessionClosed = { closedCount++ })
+        val session = newSession(store, listener = PairingSessionListener(onPairedSessionClosed = { closedCount++ }))
         session.onTextMessage(helloJson("wrong-guess"))
         session.onSessionClosed()
         assertEquals("被拒连接断开不触发已配对关闭回调", 0, closedCount)
@@ -545,7 +534,8 @@ class PairingSessionTest {
     fun connectedStateCarriesRollingPairingUrl() {
         val store = PairingTokenStore()
         val token = store.issue()
-        val session = newSession(store, pairingUrl = { "http://10.0.2.15:40000/?token=rolled" })
+        val hooks = PairingSessionHooks(pairingUrlProvider = { "http://10.0.2.15:40000/?token=rolled" })
+        val session = newSession(store, hooks = hooks)
         val reply = session.onTextMessage(helloJson(token))
         val body = (reply as WsReply.Text).text
         assertTrue(body, body.contains(""""url":"http://10.0.2.15:40000/?token=rolled""""))
@@ -555,7 +545,8 @@ class PairingSessionTest {
     fun rejectedStateDoesNotCarryPairingUrl() {
         val store = PairingTokenStore()
         store.issue()
-        val session = newSession(store, pairingUrl = { "http://10.0.2.15:40000/?token=rolled" })
+        val hooks = PairingSessionHooks(pairingUrlProvider = { "http://10.0.2.15:40000/?token=rolled" })
+        val session = newSession(store, hooks = hooks)
         val reply = session.onTextMessage(helloJson("wrong-guess"))
         val body = (reply as WsReply.TextThenClose).text
         assertFalse(body, body.contains(""""url""""))
@@ -576,7 +567,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         val token = store.issue()
         val rawUrl = """http://10.0.2.15:40000/?a="x"&b=y"""
-        val session = newSession(store, pairingUrl = { rawUrl })
+        val session = newSession(store, hooks = PairingSessionHooks(pairingUrlProvider = { rawUrl }))
         val reply = session.onTextMessage(helloJson(token))
         val fields = MinimalJson.parseTopLevelObject((reply as WsReply.Text).text)
         assertEquals(rawUrl, fields["url"])
@@ -588,7 +579,9 @@ class PairingSessionTest {
         val token = store.issue()
         val events = mutableListOf<String>()
         val received = mutableListOf<String>()
-        val session = newSession(store, log = { events.add(it) }, onInput = { received.add(it) })
+        val listener = PairingSessionListener(onInput = { received.add(it) })
+        val hooks = PairingSessionHooks(logEvent = { events.add(it) })
+        val session = newSession(store, listener = listener, hooks = hooks)
         session.onTextMessage(helloJson(token))
         assertEquals(WsReply.None, session.onTextMessage("""{"type":"disconnect","reason":"page-unload"}"""))
         session.onTextMessage("""{"type":"input","text":"通知后仍在线"}""")
@@ -601,7 +594,7 @@ class PairingSessionTest {
         val store = PairingTokenStore()
         store.issue()
         val events = mutableListOf<String>()
-        val session = newSession(store, log = { events.add(it) })
+        val session = newSession(store, hooks = PairingSessionHooks(logEvent = { events.add(it) }))
         assertEquals(WsReply.None, session.onTextMessage("""{"type":"disconnect","reason":"page-unload"}"""))
         assertFalse(events.any { it.contains("disconnect") })
         val token = store.peek()
@@ -612,7 +605,8 @@ class PairingSessionTest {
     fun directUrlAccessWithoutTokenReturnsGuidePageTriggerState() {
         val store = PairingTokenStore()
         store.issue()
-        val session = newSession(store, pairingUrl = { "http://10.0.2.15:40000/?token=rolled" })
+        val hooks = PairingSessionHooks(pairingUrlProvider = { "http://10.0.2.15:40000/?token=rolled" })
+        val session = newSession(store, hooks = hooks)
         val reply = session.onTextMessage(helloJson(""))
         assertTrue(reply is WsReply.TextThenClose)
         reply as WsReply.TextThenClose

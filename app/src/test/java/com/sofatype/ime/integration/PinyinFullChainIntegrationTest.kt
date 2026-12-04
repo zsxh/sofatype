@@ -6,6 +6,7 @@ import android.view.inputmethod.InputConnection
 import com.sofatype.ime.ChineseComposer
 import com.sofatype.ime.KeyAction
 import com.sofatype.ime.KeyboardLayout
+import com.sofatype.ime.PinyinEngineAssets
 import com.sofatype.ime.PinyinEngineLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -24,9 +25,11 @@ class PinyinFullChainIntegrationTest {
 
     private fun newLoader(scopes: MutableList<LoadedScope>): PinyinEngineLoader =
         PinyinEngineLoader(
-            openAsset = ::openDictAsset,
-            fullAssetPath = FULL_DICT_ASSET,
-            highFreqAssetPath = HIGH_FREQ_ASSET,
+            assets = PinyinEngineAssets(
+                openAsset = ::openDictAsset,
+                fullAssetPath = FULL_DICT_ASSET,
+                highFreqAssetPath = HIGH_FREQ_ASSET,
+            ),
             onEngineReady = { scope, entryCount -> scopes.add(LoadedScope(scope, entryCount)) },
         )
 

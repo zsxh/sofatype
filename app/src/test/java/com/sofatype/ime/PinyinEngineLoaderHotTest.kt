@@ -53,10 +53,12 @@ class PinyinEngineLoaderHotTest {
         logged: ((String) -> Unit)? = null,
     ): PinyinEngineLoader =
         PinyinEngineLoader(
-            openAsset = openAsset,
-            fullAssetPath = "full.bin",
-            highFreqAssetPath = "highfreq.bin",
-            hotAssetPaths = hotAssetPaths,
+            assets = PinyinEngineAssets(
+                openAsset = openAsset,
+                fullAssetPath = "full.bin",
+                highFreqAssetPath = "highfreq.bin",
+                hotAssetPaths = hotAssetPaths,
+            ),
             alwaysLog = logged ?: {},
         )
 
