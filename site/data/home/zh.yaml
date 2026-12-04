@@ -6,7 +6,7 @@ sections:
 
 hero:
   align: center
-  eyebrow: v0.2.4 · Android TV 输入法 · 开源
+  eyebrow: v0.2.5 · Android TV 输入法 · 开源
   title_lines:
     - words: [{ text: SofaType }]
     - words: [{ text: 沙发上打字 }]
@@ -16,7 +16,7 @@ hero:
   actions:
     # 唯一下载入口；经 gh-proxy.com 加速，发版时同步更新资产文件名（sofatype-<版本>.apk）。
     # 代理失效时的兜底：去掉前缀即为 GitHub 直链，或引导用户走页脚「全部版本」。
-    - { label: 下载 APK, url: 'https://gh-proxy.com/https://github.com/zsxh/sofatype/releases/latest/download/sofatype-0.2.4.apk', icon: fa-solid fa-download, style: primary }
+    - { label: 下载 APK, url: 'https://gh-proxy.com/https://github.com/zsxh/sofatype/releases/latest/download/sofatype-0.2.5.apk', icon: fa-solid fa-download, style: primary }
     - { label: GitHub 仓库, url: 'https://github.com/zsxh/sofatype', icon: fa-brands fa-github, style: ghost, external: true }
 
 cards:
