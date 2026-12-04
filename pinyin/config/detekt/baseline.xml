@@ -2,15 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:PinyinEngine.kt$PinyinEngine$syl.length &gt;= 2 &amp;&amp; isRetroflexInitial(syl) &amp;&amp; len - p &gt;= 2 &amp;&amp; input.regionMatches(p, syl, 0, 2)</ID>
-    <ID>CyclomaticComplexMethod:PinyinEngine.kt$PinyinEngine$private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean</ID>
-    <ID>CyclomaticComplexMethod:ScelDictParser.kt$ScelDictParser$fun parse(input: InputStream): Result</ID>
-    <ID>LongMethod:ScelDictParser.kt$ScelDictParser$fun parse(input: InputStream): Result</ID>
     <ID>LongParameterList:HotDictBuild.kt$HotDictBuild.MergeStats$( val scelWordCount: Int, val scelSkippedOverlongCount: Int, val hotSourceLineCount: Int, val hotMainDictHitCount: Int, val hotDuplicateCount: Int, val hotKeptCount: Int, val hotSkippedOverlongCount: Int, )</ID>
     <ID>LoopWithTooManyJumpStatements:DictBuilder.kt$DictBuilder$for</ID>
     <ID>LoopWithTooManyJumpStatements:HotDictBuild.kt$HotDictBuild$for</ID>
     <ID>LoopWithTooManyJumpStatements:PinyinEngine.kt$PinyinEngine$for</ID>
-    <ID>LoopWithTooManyJumpStatements:ScelDictParser.kt$ScelDictParser$while</ID>
-    <ID>NestedBlockDepth:PinyinEngine.kt$PinyinEngine$private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -320,37 +320,8 @@ class SofatypeImeService : InputMethodService() {
                 remoteStatusText?.contentDescription = null
                 hideStatusFromAndPill()
             }
-            RemoteStatus.WAITING_SCAN -> {
-                val noticeActive = RemoteInputServerManager.disconnectNoticeActive()
-                if (noticeActive) {
-                    remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_idle)
-                    remoteStatusText?.text = RemoteUiText.STATUS_DISCONNECTED
-
-                    remoteStatusText?.contentDescription = "连接已断开，等待手机重新扫码"
-                } else {
-                    remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_waiting)
-                    remoteStatusText?.text = RemoteUiText.STATUS_WAITING_SCAN
-                    remoteStatusText?.contentDescription = null
-                }
-                hideStatusFromAndPill()
-            }
-            RemoteStatus.CONNECTED -> {
-                remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_connected)
-                remoteStatusText?.text = RemoteUiText.STATUS_CONNECTED
-                remoteStatusText?.contentDescription = null
-                val code = state.clientCode
-                if (code != null) {
-                    remoteStatusFrom?.text = RemoteUiText.CONNECTED_FROM_LABEL
-                    remoteStatusFrom?.visibility = View.VISIBLE
-                    val pill = remoteStatusPill
-                    if (pill != null) {
-                        ClientCodePill.show(this, pill, code)
-                        pill.visibility = View.VISIBLE
-                    }
-                } else {
-                    hideStatusFromAndPill()
-                }
-            }
+            RemoteStatus.WAITING_SCAN -> renderWaitingStatus()
+            RemoteStatus.CONNECTED -> renderConnectedStatus(state)
         }
         if (state.mode == RemoteMode.REMOTE) {
             area.visibility = View.VISIBLE
@@ -379,6 +350,39 @@ class SofatypeImeService : InputMethodService() {
             }
         }
         lastRenderedMode = state.mode
+    }
+
+    private fun renderWaitingStatus() {
+        val noticeActive = RemoteInputServerManager.disconnectNoticeActive()
+        if (noticeActive) {
+            remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_idle)
+            remoteStatusText?.text = RemoteUiText.STATUS_DISCONNECTED
+
+            remoteStatusText?.contentDescription = "连接已断开，等待手机重新扫码"
+        } else {
+            remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_waiting)
+            remoteStatusText?.text = RemoteUiText.STATUS_WAITING_SCAN
+            remoteStatusText?.contentDescription = null
+        }
+        hideStatusFromAndPill()
+    }
+
+    private fun renderConnectedStatus(state: RemoteUiState) {
+        remoteStatusDot?.setBackgroundResource(R.drawable.bg_status_dot_connected)
+        remoteStatusText?.text = RemoteUiText.STATUS_CONNECTED
+        remoteStatusText?.contentDescription = null
+        val code = state.clientCode
+        if (code != null) {
+            remoteStatusFrom?.text = RemoteUiText.CONNECTED_FROM_LABEL
+            remoteStatusFrom?.visibility = View.VISIBLE
+            val pill = remoteStatusPill
+            if (pill != null) {
+                ClientCodePill.show(this, pill, code)
+                pill.visibility = View.VISIBLE
+            }
+        } else {
+            hideStatusFromAndPill()
+        }
     }
 
     private fun hideStatusFromAndPill() {
@@ -868,35 +872,35 @@ class SofatypeImeService : InputMethodService() {
         }
 
         if (keyboardMode == KeyboardMode.SYMBOLS) {
-            if (SymbolsLayout.canStepDown(symbolsWindowOffset)) {
-                val down = createRowArrowView(R.drawable.ic_row_arrow_down)
-                overlayViews.add(down)
-                keyArea.addView(
-                    down,
-                    FrameLayout.LayoutParams(
-                        resources.getDimensionPixelSize(R.dimen.ime_row_arrow_width),
-                        resources.getDimensionPixelSize(R.dimen.ime_row_arrow_height),
-                        Gravity.TOP or Gravity.CENTER_HORIZONTAL,
-                    ).apply {
-                        topMargin = resources.getDimensionPixelSize(R.dimen.ime_row_arrow_down_top)
-                    },
-                )
-            }
-            if (SymbolsLayout.canStepUp(symbolsWindowOffset)) {
-                val up = createRowArrowView(R.drawable.ic_row_arrow_up)
-                overlayViews.add(up)
-                keyArea.addView(
-                    up,
-                    FrameLayout.LayoutParams(
-                        resources.getDimensionPixelSize(R.dimen.ime_row_arrow_width),
-                        resources.getDimensionPixelSize(R.dimen.ime_row_arrow_height),
-                        Gravity.TOP or Gravity.CENTER_HORIZONTAL,
-                    ).apply {
-                        topMargin = resources.getDimensionPixelSize(R.dimen.ime_row_arrow_up_top)
-                    },
-                )
-            }
+            addRowArrowOverlayIfNeeded(
+                keyArea,
+                SymbolsLayout.canStepDown(symbolsWindowOffset),
+                R.drawable.ic_row_arrow_down,
+                R.dimen.ime_row_arrow_down_top,
+            )
+            addRowArrowOverlayIfNeeded(
+                keyArea,
+                SymbolsLayout.canStepUp(symbolsWindowOffset),
+                R.drawable.ic_row_arrow_up,
+                R.dimen.ime_row_arrow_up_top,
+            )
         }
+    }
+
+    private fun addRowArrowOverlayIfNeeded(keyArea: FrameLayout, canStep: Boolean, drawableRes: Int, topRes: Int) {
+        if (!canStep) return
+        val arrow = createRowArrowView(drawableRes)
+        overlayViews.add(arrow)
+        keyArea.addView(
+            arrow,
+            FrameLayout.LayoutParams(
+                resources.getDimensionPixelSize(R.dimen.ime_row_arrow_width),
+                resources.getDimensionPixelSize(R.dimen.ime_row_arrow_height),
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            ).apply {
+                topMargin = resources.getDimensionPixelSize(topRes)
+            },
+        )
     }
 
     private fun createRowArrowView(drawableRes: Int): View = ImageView(this).apply {
@@ -987,65 +991,72 @@ class SofatypeImeService : InputMethodService() {
             setOnFocusChangeListener { v, _ -> applyStateKeyAppearance(v) }
         }
         val textPx = resources.getDimension(R.dimen.ime_key_tri_text)
-
         val barHeight = resources.getDimensionPixelSize(R.dimen.ime_state_char_underline_height)
         val barOffset = resources.getDimensionPixelSize(R.dimen.ime_state_underline_offset)
         val charOptions = listOf(options.first, options.second)
         charOptions.forEachIndexed { index, option ->
-            if (index > 0) {
-                val sep = TextView(this).apply {
-                    text = "/"
-                    setTextColor(getColor(R.color.text_hint_faint))
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                container.addView(
-                    sep,
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ).apply {
-                        marginStart = resources.getDimensionPixelSize(R.dimen.ime_state_sep_margin)
-                        marginEnd = resources.getDimensionPixelSize(R.dimen.ime_state_sep_margin)
-                    },
-                )
-            }
-            val cell = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-            }
-            cell.addView(
-                TextView(this).apply {
-                    text = option
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    tag = stateCharTag(index)
-                },
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-            cell.addView(
-                View(this).apply {
-                    setBackgroundResource(R.drawable.bg_key_underline)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    tag = stateBarTag(index)
-                },
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    barHeight,
-                ).apply { topMargin = barOffset },
-            )
-            container.addView(
-                cell,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
-            )
+            if (index > 0) container.addView(buildStateSeparator(textPx))
+            container.addView(buildStateCell(option, index, textPx, barHeight, barOffset))
         }
         return container
+    }
+
+    private fun buildStateSeparator(textPx: Float): TextView {
+        val sep = TextView(this).apply {
+            text = "/"
+            setTextColor(getColor(R.color.text_hint_faint))
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        sep.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            marginStart = resources.getDimensionPixelSize(R.dimen.ime_state_sep_margin)
+            marginEnd = resources.getDimensionPixelSize(R.dimen.ime_state_sep_margin)
+        }
+        return sep
+    }
+
+    private fun buildStateCell(
+        option: String,
+        index: Int,
+        textPx: Float,
+        barHeight: Int,
+        barOffset: Int,
+    ): LinearLayout {
+        val cell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        cell.addView(
+            TextView(this).apply {
+                text = option
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                tag = stateCharTag(index)
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        cell.addView(
+            View(this).apply {
+                setBackgroundResource(R.drawable.bg_key_underline)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                tag = stateBarTag(index)
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                barHeight,
+            ).apply { topMargin = barOffset },
+        )
+        cell.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+        return cell
     }
 
     private fun createShiftKey(key: Key): View {
@@ -1566,6 +1577,7 @@ class SofatypeImeService : InputMethodService() {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun applyStateKeyAppearance(view: View) {
         val keyId = view.tag as? String ?: return
         val activeIndex = when (keyId) {

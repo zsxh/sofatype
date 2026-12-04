@@ -132,6 +132,34 @@ object RemoteInputServerManager {
         return startInternal(context)
     }
 
+    private class PortBindOutcome(
+        val assignment: PortAssignment,
+        val server: RemoteInputServer?,
+        val port: Int,
+    )
+
+    private fun resolvePortAndServer(address: InetAddress, tvName: String, context: Context): PortBindOutcome {
+        var startedServer: RemoteInputServer? = null
+        var startedPort = -1
+        val assignment = RemotePortPolicy(RemoteServicePortStore(context)).resolve { candidate ->
+            val attemptServer = buildRemoteInputServer(address, tvName, context, candidate)
+            when (val result = attemptServer.start()) {
+                is RemoteInputServer.StartResult.Started -> {
+                    startedServer = attemptServer
+                    startedPort = result.port
+                    PortBindAttempt.Bound(result.port)
+                }
+                is RemoteInputServer.StartResult.Failed ->
+                    if (result.portInUse) {
+                        PortBindAttempt.Occupied
+                    } else {
+                        PortBindAttempt.Unavailable(result.reason)
+                    }
+            }
+        }
+        return PortBindOutcome(assignment, startedServer, startedPort)
+    }
+
     private fun startInternal(context: Context): RemoteInputServer.StartResult {
         synchronized(this) {
             if (isRunning()) {
@@ -153,44 +181,27 @@ object RemoteInputServerManager {
             mainPageCache = null
             val tvName = resolveTvName()
 
-            var startedServer: RemoteInputServer? = null
-            var startedPort = -1
-            val assignment = RemotePortPolicy(RemoteServicePortStore(context)).resolve { candidate ->
-                val attemptServer = buildRemoteInputServer(address, tvName, context, candidate)
-                when (val result = attemptServer.start()) {
-                    is RemoteInputServer.StartResult.Started -> {
-                        startedServer = attemptServer
-                        startedPort = result.port
-                        PortBindAttempt.Bound(result.port)
-                    }
-                    is RemoteInputServer.StartResult.Failed ->
-                        if (result.portInUse) {
-                            PortBindAttempt.Occupied
-                        } else {
-                            PortBindAttempt.Unavailable(result.reason)
-                        }
-                }
-            }
-            val instance = startedServer
+            val outcome = resolvePortAndServer(address, tvName, context)
+            val instance = outcome.server
             if (instance == null) {
-                val reason = (assignment as? PortAssignment.Failed)?.reason ?: "端口分配失败（未知原因）"
+                val reason = (outcome.assignment as? PortAssignment.Failed)?.reason ?: "端口分配失败（未知原因）"
                 Timber.tag(TAG).w("启动失败：$reason")
                 return RemoteInputServer.StartResult.Failed(reason)
             }
-            when (assignment) {
+            when (outcome.assignment) {
                 is PortAssignment.Reused ->
-                    Timber.tag(TAG).i("端口复用命中：$startedPort（决策 63 持久化端口，跨停服 / 进程重启保留）")
+                    Timber.tag(TAG).i("端口复用命中：${outcome.port}（决策 63 持久化端口，跨停服 / 进程重启保留）")
                 is PortAssignment.Randomized ->
                     Timber.tag(TAG).i(
-                        assignment.previousPort
-                            ?.let { "持久化端口 $it 被占，动态段换新随机端口：$startedPort（已持久化新值）" }
-                            ?: "首次启动动态段随机取得端口：$startedPort（已持久化，后续轮复用）",
+                        outcome.assignment.previousPort
+                            ?.let { "持久化端口 $it 被占，动态段换新随机端口：${outcome.port}（已持久化新值）" }
+                            ?: "首次启动动态段随机取得端口：${outcome.port}（已持久化，后续轮复用）",
                     )
                 else -> Unit
             }
             server = instance
             addressText = address.hostAddress
-            pairingUrlText = "http://${address.hostAddress}:$startedPort/?token=${tokens.peek()}"
+            pairingUrlText = "http://${address.hostAddress}:${outcome.port}/?token=${tokens.peek()}"
             watcherContext = context.applicationContext
             registerNetworkWatcher(context.applicationContext)
 
@@ -199,7 +210,7 @@ object RemoteInputServerManager {
             Timber.tag(TAG).i("远程输入服务已启动：${addressUrl()}；配对地址：$pairingUrlText（WS 端点同端口 /ws）")
 
             mainHandler.post { onPairingStateChanged?.invoke() }
-            return RemoteInputServer.StartResult.Started(startedPort)
+            return RemoteInputServer.StartResult.Started(outcome.port)
         }
     }
 

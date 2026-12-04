@@ -4,6 +4,7 @@ import java.io.InputStream
 import java.nio.charset.CharsetDecoder
 import java.nio.charset.CodingErrorAction
 
+@Suppress("TooManyFunctions")
 object ScelDictParser {
 
     class Word(val word: String, val freq: Int, val syllables: List<String>)
@@ -42,6 +43,13 @@ object ScelDictParser {
 
         val pinyinCount = readU32(data, PINYIN_TABLE_OFFSET).toInt()
         require(pinyinCount in 1..MAX_PINYIN_COUNT) { "拼音表数量非法：$pinyinCount" }
+
+        val (table, posAfterTable) = parsePinyinTable(data, pinyinCount)
+        val (words, skipped, pos) = parseWordGroups(data, table, posAfterTable)
+        return Result(format, pinyinCount, words, skipped, data.size - pos)
+    }
+
+    private fun parsePinyinTable(data: ByteArray, pinyinCount: Int): Pair<HashMap<Int, String>, Int> {
         var pos = PINYIN_TABLE_OFFSET + 4
         val table = HashMap<Int, String>(pinyinCount)
         repeat(pinyinCount) {
@@ -53,55 +61,78 @@ object ScelDictParser {
             table[index] = decodeUtf16(data, pos + 4, len)
             pos += 4 + len
         }
+        return table to pos
+    }
 
+    private class WordCollector {
         val words = ArrayList<Word>()
         var skipped = 0
-        while (pos + 4 <= data.size) {
-            val same = readU16(data, pos)
-            val wordBytes = readU16(data, pos + 2)
-            val invalid = same <= 0 || same > MAX_GROUP_SAME ||
-                wordBytes <= 0 || wordBytes % 2 != 0 || wordBytes > MAX_WORD_BYTES ||
-                pos + 4 + wordBytes > data.size
-            if (invalid) break
-            val syllableCount = wordBytes / 2
-            val syllableIds = IntArray(syllableCount) { i -> readU16(data, pos + 4 + i * 2) }
-            if (syllableIds.any { it !in table }) break
-            val syllables = syllableIds.map { table.getValue(it) }
-            var groupPos = pos + 4 + wordBytes
-            var groupBroken = false
-            repeat(same) {
-                if (groupBroken) return@repeat
-                if (groupPos + 4 + wordBytes > data.size) {
-                    groupBroken = true
-                    return@repeat
-                }
-                val wordLenAgain = readU16(data, groupPos)
-                if (wordLenAgain != wordBytes) {
-                    groupBroken = true
-                    return@repeat
-                }
-                val extLen = readU16(data, groupPos + 2 + wordBytes)
-                if (extLen < 0 || extLen > MAX_EXT_BYTES || groupPos + 4 + wordBytes + extLen > data.size) {
-                    groupBroken = true
-                    return@repeat
-                }
-                val extStart = groupPos + 4 + wordBytes
-                val freq = if (extLen >= 2) readU16(data, extStart) else 0
-                val rawWord = data.decodeSlice(groupPos + 2, wordBytes)
-                if (rawWord == null) {
-                    skipped++
-                } else if (rawWord.toByteArray(Charsets.UTF_16LE).size > 64) {
-                    skipped++
-                } else {
-                    words.add(Word(rawWord, freq, syllables))
-                }
-                groupPos += 4 + wordBytes + extLen
-            }
-            if (groupBroken) break
-            pos = groupPos
-        }
+    }
 
-        return Result(format, pinyinCount, words, skipped, data.size - pos)
+    private fun parseWordGroups(
+        data: ByteArray,
+        table: HashMap<Int, String>,
+        startPos: Int,
+    ): Triple<List<Word>, Int, Int> {
+        val collector = WordCollector()
+        var pos = startPos
+        while (pos + 4 <= data.size) {
+            val next = parseWordGroupAt(data, table, pos, collector) ?: break
+            pos = next
+        }
+        return Triple(collector.words, collector.skipped, pos)
+    }
+
+    private fun parseWordGroupAt(
+        data: ByteArray,
+        table: HashMap<Int, String>,
+        pos: Int,
+        collector: WordCollector,
+    ): Int? {
+        val same = readU16(data, pos)
+        val wordBytes = readU16(data, pos + 2)
+        if (isInvalidGroupHeader(data, pos, same, wordBytes)) return null
+        val syllableCount = wordBytes / 2
+        val syllableIds = IntArray(syllableCount) { i -> readU16(data, pos + 4 + i * 2) }
+        if (syllableIds.any { it !in table }) return null
+        val syllables = syllableIds.map { table.getValue(it) }
+        var groupPos = pos + 4 + wordBytes
+        var groupBroken = false
+        repeat(same) {
+            if (groupBroken) return@repeat
+            val extLen = groupEntryExtLen(data, groupPos, wordBytes)
+            if (extLen == null) {
+                groupBroken = true
+                return@repeat
+            }
+            val extStart = groupPos + 4 + wordBytes
+            val freq = if (extLen >= 2) readU16(data, extStart) else 0
+            val rawWord = data.decodeSlice(groupPos + 2, wordBytes)
+            if (rawWord == null) {
+                collector.skipped++
+            } else if (rawWord.toByteArray(Charsets.UTF_16LE).size > 64) {
+                collector.skipped++
+            } else {
+                collector.words.add(Word(rawWord, freq, syllables))
+            }
+            groupPos += 4 + wordBytes + extLen
+        }
+        if (groupBroken) return null
+        return groupPos
+    }
+
+    private fun isInvalidGroupHeader(data: ByteArray, pos: Int, same: Int, wordBytes: Int): Boolean =
+        same <= 0 || same > MAX_GROUP_SAME ||
+            wordBytes <= 0 || wordBytes % 2 != 0 || wordBytes > MAX_WORD_BYTES ||
+            pos + 4 + wordBytes > data.size
+
+    private fun groupEntryExtLen(data: ByteArray, groupPos: Int, wordBytes: Int): Int? {
+        if (groupPos + 4 + wordBytes > data.size) return null
+        val wordLenAgain = readU16(data, groupPos)
+        if (wordLenAgain != wordBytes) return null
+        val extLen = readU16(data, groupPos + 2 + wordBytes)
+        if (extLen < 0 || extLen > MAX_EXT_BYTES || groupPos + 4 + wordBytes + extLen > data.size) return null
+        return extLen
     }
 
     private fun detectFormat(data: ByteArray): String = when {

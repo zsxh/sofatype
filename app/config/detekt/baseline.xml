@@ -2,38 +2,16 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:HttpRouterTest.kt$HttpRouterTest$bytes[i] == 0x0D.toByte() &amp;&amp; bytes[i + 1] == 0x0A.toByte() &amp;&amp; bytes[i + 2] == 0x0D.toByte() &amp;&amp; bytes[i + 3] == 0x0A.toByte()</ID>
-    <ID>CyclomaticComplexMethod:GuideCard.kt$GuideCard$fun show(context: Context, container: FrameLayout, onEnterRemote: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:RemoteInputServer.kt$RemoteInputServer$private fun wsLoop( input: BufferedInputStream, delegate: WsSessionDelegate?, socket: Socket, writer: ConnectionWriter, )</ID>
-    <ID>CyclomaticComplexMethod:SettingsActivity.kt$SettingsActivity$private fun applyState( state: UiState, progressBytes: Long? = null, progressTotal: Long? = null, )</ID>
     <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
-    <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$private fun applyStateKeyAppearance(view: View)</ID>
     <ID>CyclomaticComplexMethod:SofatypeImeService.kt$SofatypeImeService$private fun execute(key: Key)</ID>
-    <ID>CyclomaticComplexMethod:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun movesStayInLineToNearestKey()</ID>
     <ID>LargeClass:SofatypeImeService.kt$SofatypeImeService : InputMethodService</ID>
-    <ID>LongMethod:GuideCard.kt$GuideCard$fun show(context: Context, container: FrameLayout, onEnterRemote: () -&gt; Unit)</ID>
-    <ID>LongMethod:KeyboardVisualRegressionTest.kt$KeyboardVisualRegressionTest$private fun buildKeyboard(chinese: Boolean, upper: Boolean): ViewGroup</ID>
-    <ID>LongMethod:RemoteInputServerManager.kt$RemoteInputServerManager$private fun startInternal(context: Context): RemoteInputServer.StartResult</ID>
     <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
-    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun bindOverlayKeys(root: View)</ID>
-    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun createStateKeyView(key: Key): View</ID>
     <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun execute(key: Key)</ID>
-    <ID>LongMethod:SofatypeImeService.kt$SofatypeImeService$private fun renderMainCardMode(state: RemoteUiState)</ID>
     <ID>LongParameterList:PairingSession.kt$PairingSession$( private val tokens: PairingTokenStore, private val tvName: String, private val charLimit: Int = DEFAULT_CHAR_LIMIT, private val logEvent: (String) -&gt; Unit = {}, private val onInput: (String) -&gt; Unit = {}, private val onClear: () -&gt; Unit = {}, private val onCommit: (text: String, ack: (Boolean) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, private val onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -&gt; Unit = { _, _, _ -&gt; }, private val onPairedSessionClosed: () -&gt; Unit = {}, private val onConnectionAttached: (sender: WsMessageSender, close: (Int) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, private val pairingUrlProvider: () -&gt; String? = { null }, private val clientCodeProvider: () -&gt; String? = { null }, )</ID>
     <ID>LongParameterList:PairingSessionTest.kt$PairingSessionTest$( store: PairingTokenStore = PairingTokenStore(), tvName: String = "测试电视", charLimit: Int = 200, log: (String) -&gt; Unit = {}, onInput: (String) -&gt; Unit = {}, onClear: () -&gt; Unit = {}, onCommit: (text: String, ack: (Boolean) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, onPaired: (deviceName: String?, deviceType: DeviceType, deviceKey: String?) -&gt; Unit = { _, _, _ -&gt; }, onPairedSessionClosed: () -&gt; Unit = {}, onConnectionAttached: (WsMessageSender, (Int) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, pairingUrl: () -&gt; String? = { null }, clientCode: () -&gt; String? = { null }, )</ID>
     <ID>LongParameterList:PinyinEngineLoader.kt$PinyinEngineLoader$( private val openAsset: (String) -&gt; InputStream, private val fullAssetPath: String, private val highFreqAssetPath: String, private val hotAssetPaths: List&lt;String&gt; = emptyList(), private val threadFactory: (Runnable) -&gt; Thread = { Thread(it, PRELOAD_THREAD_NAME) }, private val onEngineReady: (scope: String, entryCount: Int) -&gt; Unit = { _, _ -&gt; }, private val onLoadFailure: (scope: String, error: Throwable) -&gt; Unit = { _, _ -&gt; }, private val alwaysLog: (String) -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:UpdateHttp.kt$UpdateHttp$( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
-    <ID>NestedBlockDepth:KeyboardVisualRegressionTest.kt$KeyboardVisualRegressionTest$private fun buildKeyboard(chinese: Boolean, upper: Boolean): ViewGroup</ID>
-    <ID>NestedBlockDepth:LogFileSupport.kt$LogFileTail$fun tailBytesAligned(file: File, keepBytes: Long): ByteArray</ID>
-    <ID>NestedBlockDepth:RemoteInputServer.kt$RemoteInputServer$private fun awaitPeerClose(input: BufferedInputStream, socket: Socket)</ID>
-    <ID>NestedBlockDepth:RemoteInputServer.kt$RemoteInputServer$private fun wsLoop( input: BufferedInputStream, delegate: WsSessionDelegate?, socket: Socket, writer: ConnectionWriter, )</ID>
     <ID>NestedBlockDepth:SofatypeImeService.kt$SofatypeImeService$@Suppress("ComplexCondition", "ReturnCount") private fun dispatchKeyDown(keyCode: Int, ev: KeyEvent): Boolean</ID>
-    <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun allKeysReachableFromInitialFocus()</ID>
-    <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun defaultWindowShowsRealRowsOneToFour()</ID>
-    <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun movesStayInLineToNearestKey()</ID>
-    <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun steppedWindowShowsRealRowsTwoToFive()</ID>
-    <ID>NestedBlockDepth:SymbolsLayoutTest.kt$SymbolsLayoutTest$@Test fun windowGridCoversAllCells()</ID>
-    <ID>NestedBlockDepth:UpdateHttp.kt$UpdateHttp$@Suppress("ThrowsCount") fun downloadToFile( url: String, dest: File, onProgress: (bytesRead: Long, totalBytes: Long?) -&gt; Unit, isCancelled: () -&gt; Boolean, connectTimeoutMs: Int = CONNECT_TIMEOUT_MS, readTimeoutMs: Int = READ_TIMEOUT_MS, )</ID>
     <ID>TooManyFunctions:KeyboardLayout.kt$KeyboardLayout</ID>
     <ID>TooManyFunctions:LogFileWriter.kt$LogFileWriter</ID>
     <ID>TooManyFunctions:LogSettingsActivity.kt$LogSettingsActivity : Activity</ID>

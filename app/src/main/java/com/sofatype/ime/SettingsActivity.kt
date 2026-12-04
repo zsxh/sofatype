@@ -535,6 +535,12 @@ class SettingsActivity : Activity() {
         progressTotal: Long? = null,
     ) {
         uiState = state
+        applyUpdateNotes(state)
+        applyProgressVisibility(state)
+        applyStateUi(state, progressBytes, progressTotal)
+    }
+
+    private fun applyUpdateNotes(state: UiState) {
         latestRelease?.let { release ->
             if (state == UiState.NEWER || state == UiState.DOWNLOADING) {
                 updateNotes.text = release.notes
@@ -543,12 +549,20 @@ class SettingsActivity : Activity() {
                 updateNotes.visibility = View.GONE
             }
         } ?: run { updateNotes.visibility = View.GONE }
+    }
 
+    private fun applyProgressVisibility(state: UiState) {
         statusRow.visibility =
             if (state == UiState.IDLE) View.GONE else View.VISIBLE
         downloadProgress.visibility =
             if (state == UiState.DOWNLOADING) View.VISIBLE else View.GONE
+    }
 
+    private fun applyStateUi(
+        state: UiState,
+        progressBytes: Long?,
+        progressTotal: Long?,
+    ) {
         when (state) {
             UiState.IDLE -> Unit
             UiState.CHECKING -> {

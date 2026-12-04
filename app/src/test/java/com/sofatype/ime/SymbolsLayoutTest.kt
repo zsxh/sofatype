@@ -137,22 +137,7 @@ class SymbolsLayoutTest {
     @Test
     fun defaultWindowShowsRealRowsOneToFour() {
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
-            val nav = navigator(width, 0)
-            val keyById = keysOf(width, 0).associateBy { it.id }
-            val expected = if (width == SymbolsWidth.FULL_WIDTH) expectedFullMatrix else expectedHalfMatrix
-            for (windowRow in 1..4) {
-                for (col in 4..10) {
-                    val key = nav.keyAt(windowRow, col)?.let { keyById[it] }
-                    val expectedSym = expected[windowRow - 1][col - 4]
-                    assertEquals(
-                        "默认态显示行 $windowRow col$col 应为 R${windowRow}C${col - 3}（$width）",
-                        expectedSym,
-                        key?.let {
-                            (it.action as? KeyAction.Text)?.value
-                        }
-                    )
-                }
-            }
+            assertWindowRows(navigator(width, 0), width, 0, 0, "默认态")
             assertTrue("默认态下方还有真实行（R5）", SymbolsLayout.canStepDown(0))
             assertTrue("默认态上方无真实行", !SymbolsLayout.canStepUp(0))
         }
@@ -161,22 +146,7 @@ class SymbolsLayoutTest {
     @Test
     fun steppedWindowShowsRealRowsTwoToFive() {
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
-            val nav = navigator(width, 1)
-            val keyById = keysOf(width, 1).associateBy { it.id }
-            val expected = if (width == SymbolsWidth.FULL_WIDTH) expectedFullMatrix else expectedHalfMatrix
-            for (windowRow in 1..4) {
-                for (col in 4..10) {
-                    val key = nav.keyAt(windowRow, col)?.let { keyById[it] }
-                    val expectedSym = expected[windowRow][col - 4]
-                    assertEquals(
-                        "下移态显示行 $windowRow col$col 应为 R${windowRow + 1}C${col - 3}（$width）",
-                        expectedSym,
-                        key?.let {
-                            (it.action as? KeyAction.Text)?.value
-                        }
-                    )
-                }
-            }
+            assertWindowRows(navigator(width, 1), width, 1, 1, "下移态")
             assertTrue("下移态下方无真实行", !SymbolsLayout.canStepDown(1))
             assertTrue("下移态上方还有真实行（R1）", SymbolsLayout.canStepUp(1))
         }
@@ -275,12 +245,7 @@ class SymbolsLayoutTest {
     fun windowGridCoversAllCells() {
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             for (offset in 0..SymbolsLayout.MAX_WINDOW_OFFSET) {
-                val nav = navigator(width, offset)
-                for (row in 1..4) {
-                    for (col in 1..12) {
-                        assertTrue("格位 ($row, $col) 应有键（$width offset=$offset）", nav.keyAt(row, col) != null)
-                    }
-                }
+                assertWindowGridFilled(navigator(width, offset), width, offset)
             }
         }
     }
@@ -302,36 +267,7 @@ class SymbolsLayoutTest {
                 val allKeys = keysOf(width, offset).map { it.id }
                 for (keyId in allKeys) {
                     val from = nav.positionsOf(keyId).minByOrNull { it.first }!!
-                    for (dir in FocusDirection.entries) {
-                        val next = nav.next(keyId, dir) ?: continue
-                        val horizontal = dir == FocusDirection.LEFT || dir == FocusDirection.RIGHT
-                        val delta = if (dir == FocusDirection.LEFT || dir == FocusDirection.UP) -1 else 1
-                        val target = nav.positionsOf(next).firstOrNull {
-                            if (horizontal) {
-                                it.first == from.first && (it.second - from.second) * delta > 0
-                            } else {
-                                it.second == from.second && (it.first - from.first) * delta > 0
-                            }
-                        }
-                        assertTrue("键 $keyId $dir 目标 $next 应落在方向侧同线", target != null)
-                        val between = if (horizontal) {
-                            if (delta > 0) {
-                                (from.second + 1) until target!!.second
-                            } else {
-                                (target!!.second + 1) until from.second
-                            }
-                        } else {
-                            if (delta > 0) {
-                                (from.first + 1) until target!!.first
-                            } else {
-                                (target!!.first + 1) until from.first
-                            }
-                        }.map { if (horizontal) from.first to it else it to from.second }
-                        assertTrue(
-                            "键 $keyId $dir 与目标 $next 之间不得夹实键（不跳变）",
-                            between.all { nav.keyAt(it.first, it.second) == null },
-                        )
-                    }
+                    assertMovesStayInLine(nav, keyId, from)
                 }
             }
         }
@@ -390,19 +326,10 @@ class SymbolsLayoutTest {
         for (width in listOf(SymbolsWidth.FULL_WIDTH, SymbolsWidth.HALF_WIDTH)) {
             for (offset in 0..SymbolsLayout.MAX_WINDOW_OFFSET) {
                 val nav = navigator(width, offset)
-                val visited = mutableSetOf(nav.initialKey())
-                val queue = ArrayDeque(visited)
-                while (queue.isNotEmpty()) {
-                    val current = queue.removeFirst()
-                    for (dir in FocusDirection.entries) {
-                        val next = nav.next(current, dir)
-                        if (next != null && visited.add(next)) queue.addLast(next)
-                    }
-                }
                 assertEquals(
                     "从初始键应可达全部键位（$width offset=$offset）",
                     keysOf(width, offset).map { it.id }.toSet(),
-                    visited,
+                    reachableKeys(nav),
                 )
             }
         }
@@ -464,6 +391,103 @@ class SymbolsLayoutTest {
                 assertEquals("行 4 符号区首键应落 col4 原点 376", 376, cellOriginPxs(rows[3])[4])
                 assertEquals("行 4 符号区末键应落 col10 原点 1012", 1012, cellOriginPxs(rows[3])[10])
             }
+        }
+    }
+
+    private fun assertWindowRows(
+        nav: FocusNavigator,
+        width: SymbolsWidth,
+        offset: Int,
+        matrixRowOffset: Int,
+        stateLabel: String,
+    ) {
+        val keyById = keysOf(width, offset).associateBy { it.id }
+        val expected = if (width == SymbolsWidth.FULL_WIDTH) expectedFullMatrix else expectedHalfMatrix
+        for (windowRow in 1..4) {
+            for (col in 4..10) {
+                val key = nav.keyAt(windowRow, col)?.let { keyById[it] }
+                val expectedSym = expected[windowRow - 1 + matrixRowOffset][col - 4]
+                assertEquals(
+                    "$stateLabel 显示行 $windowRow col$col 应为 R${windowRow + matrixRowOffset}C${col - 3}（$width）",
+                    expectedSym,
+                    (key?.action as? KeyAction.Text)?.value
+                )
+            }
+        }
+    }
+
+    private fun assertWindowGridFilled(nav: FocusNavigator, width: SymbolsWidth, offset: Int) {
+        for (row in 1..4) {
+            for (col in 1..12) {
+                assertTrue("格位 ($row, $col) 应有键（$width offset=$offset）", nav.keyAt(row, col) != null)
+            }
+        }
+    }
+
+    private fun assertMovesStayInLine(nav: FocusNavigator, keyId: String, from: Pair<Int, Int>) {
+        for (dir in FocusDirection.entries) {
+            val next = nav.next(keyId, dir) ?: continue
+            val horizontal = dir == FocusDirection.LEFT || dir == FocusDirection.RIGHT
+            val delta = if (dir == FocusDirection.LEFT || dir == FocusDirection.UP) -1 else 1
+            val target = nav.positionsOf(next).firstOrNull(isTowardInLine(horizontal, delta, from))
+            assertTrue("键 $keyId $dir 目标 $next 应落在方向侧同线", target != null)
+            val between = inBetweenCells(horizontal, delta, from, target!!)
+            assertTrue(
+                "键 $keyId $dir 与目标 $next 之间不得夹实键（不跳变）",
+                between.all { nav.keyAt(it.first, it.second) == null },
+            )
+        }
+    }
+
+    private fun isTowardInLine(
+        horizontal: Boolean,
+        delta: Int,
+        from: Pair<Int, Int>,
+    ): (Pair<Int, Int>) -> Boolean =
+        { pos ->
+            if (horizontal) {
+                pos.first == from.first && (pos.second - from.second) * delta > 0
+            } else {
+                pos.second == from.second && (pos.first - from.first) * delta > 0
+            }
+        }
+
+    private fun inBetweenCells(
+        horizontal: Boolean,
+        delta: Int,
+        from: Pair<Int, Int>,
+        target: Pair<Int, Int>,
+    ): List<Pair<Int, Int>> {
+        val primary: IntRange = if (horizontal) {
+            spanBetween(from.second, target.second, delta)
+        } else {
+            spanBetween(from.first, target.first, delta)
+        }
+        return primary.map { if (horizontal) from.first to it else it to from.second }
+    }
+
+    private fun spanBetween(start: Int, end: Int, delta: Int): IntRange =
+        if (delta > 0) (start + 1) until end else (end + 1) until start
+
+    private fun reachableKeys(nav: FocusNavigator): Set<String> {
+        val visited = mutableSetOf(nav.initialKey())
+        val queue = ArrayDeque(visited)
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            enqueueUnvisited(nav, current, visited, queue)
+        }
+        return visited
+    }
+
+    private fun enqueueUnvisited(
+        nav: FocusNavigator,
+        current: String,
+        visited: MutableSet<String>,
+        queue: ArrayDeque<String>,
+    ) {
+        for (dir in FocusDirection.entries) {
+            val next = nav.next(current, dir)
+            if (next != null && visited.add(next)) queue.addLast(next)
         }
     }
 }

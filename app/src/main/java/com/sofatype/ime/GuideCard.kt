@@ -19,6 +19,16 @@ object GuideCard {
 
     fun show(context: Context, container: FrameLayout, onEnterRemote: () -> Unit) {
         container.removeAllViews()
+        container.addView(
+            buildContent(context, onEnterRemote),
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+    }
+
+    private fun buildContent(context: Context, onEnterRemote: () -> Unit): LinearLayout {
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(
@@ -29,6 +39,50 @@ object GuideCard {
             )
         }
 
+        content.addView(buildTitleRow(context))
+
+        content.addView(
+            buildStatusRow(context),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = context.resources.getDimensionPixelSize(R.dimen.ime_guide_status_margin_top) },
+        )
+
+        content.addView(
+            buildSteps(context),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = context.resources.getDimensionPixelSize(R.dimen.ime_guide_steps_margin_top) },
+        )
+
+        content.addView(
+            View(context),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+        )
+
+        content.addView(
+            buildEnterButton(context, onEnterRemote),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                context.resources.getDimensionPixelSize(R.dimen.ime_guide_button_height),
+            ).apply {
+                bottomMargin = context.resources.getDimensionPixelSize(R.dimen.ime_guide_button_gap)
+            },
+        )
+
+        content.addView(
+            buildHintText(context),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        return content
+    }
+
+    private fun buildTitleRow(context: Context): LinearLayout {
         val titleRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -58,8 +112,10 @@ object GuideCard {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { marginStart = context.resources.getDimensionPixelSize(R.dimen.ime_guide_title_gap) },
         )
-        content.addView(titleRow)
+        return titleRow
+    }
 
+    private fun buildStatusRow(context: Context): LinearLayout {
         val statusRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -82,14 +138,10 @@ object GuideCard {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { marginStart = context.resources.getDimensionPixelSize(R.dimen.ime_guide_status_gap) },
         )
-        content.addView(
-            statusRow,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = context.resources.getDimensionPixelSize(R.dimen.ime_guide_status_margin_top) },
-        )
+        return statusRow
+    }
 
+    private fun buildSteps(context: Context): LinearLayout {
         val steps = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val circleSize = context.resources.getDimensionPixelSize(R.dimen.ime_guide_step_circle)
         RemoteUiText.GUIDE_STEPS.forEachIndexed { index, step ->
@@ -97,31 +149,9 @@ object GuideCard {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
+            row.addView(buildStepNumber(context, circleSize, index))
             row.addView(
-                TextView(context).apply {
-                    text = context.getString(R.string.guide_step_number, index + 1)
-                    gravity = Gravity.CENTER
-                    setTextColor(context.getColor(R.color.accent_text))
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_step_num_text))
-
-                    setBackgroundResource(R.drawable.bg_step_circle)
-
-                    layoutParams = ViewGroup.LayoutParams(circleSize, circleSize)
-
-                    clipToOutline = true
-                    outlineProvider = object : ViewOutlineProvider() {
-                        override fun getOutline(view: View, outline: Outline) {
-                            outline.setOval(0, 0, view.width, view.height)
-                        }
-                    }
-                },
-            )
-            row.addView(
-                TextView(context).apply {
-                    text = step
-                    setTextColor(context.getColor(R.color.text_step))
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_step_text))
-                },
+                buildStepText(context, step),
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -137,19 +167,34 @@ object GuideCard {
                 },
             )
         }
-        content.addView(
-            steps,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = context.resources.getDimensionPixelSize(R.dimen.ime_guide_steps_margin_top) },
-        )
+        return steps
+    }
 
-        content.addView(
-            View(context),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
-        )
+    private fun buildStepNumber(context: Context, circleSize: Int, index: Int): TextView = TextView(context).apply {
+        text = context.getString(R.string.guide_step_number, index + 1)
+        gravity = Gravity.CENTER
+        setTextColor(context.getColor(R.color.accent_text))
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_step_num_text))
 
+        setBackgroundResource(R.drawable.bg_step_circle)
+
+        layoutParams = ViewGroup.LayoutParams(circleSize, circleSize)
+
+        clipToOutline = true
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setOval(0, 0, view.width, view.height)
+            }
+        }
+    }
+
+    private fun buildStepText(context: Context, step: String): TextView = TextView(context).apply {
+        text = step
+        setTextColor(context.getColor(R.color.text_step))
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_step_text))
+    }
+
+    private fun buildEnterButton(context: Context, onEnterRemote: () -> Unit): TextView {
         val button = TextView(context).apply {
             text = RemoteUiText.GUIDE_BUTTON_LABEL
             contentDescription = RemoteUiText.GUIDE_BUTTON_DESCRIPTION
@@ -163,35 +208,13 @@ object GuideCard {
             isFocusableInTouchMode = true
             setOnClickListener { onEnterRemote() }
         }
-        content.addView(
-            button,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                context.resources.getDimensionPixelSize(R.dimen.ime_guide_button_height),
-            ).apply {
-                bottomMargin = context.resources.getDimensionPixelSize(R.dimen.ime_guide_button_gap)
-            },
-        )
+        return button
+    }
 
-        content.addView(
-            TextView(context).apply {
-                text = RemoteUiText.GUIDE_BUTTON_HINT
-                setTextColor(context.getColor(R.color.text_hint))
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_hint_text))
-            },
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-
-        container.addView(
-            content,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            ),
-        )
+    private fun buildHintText(context: Context): TextView = TextView(context).apply {
+        text = RemoteUiText.GUIDE_BUTTON_HINT
+        setTextColor(context.getColor(R.color.text_hint))
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, dimension(context, R.dimen.ime_guide_hint_text))
     }
 
     private fun dimension(context: Context, res: Int): Float = context.resources.getDimension(res)

@@ -47,13 +47,17 @@ class KeyboardVisualRegressionTest {
     private fun keyLabel(key: Key, chinese: Boolean, upper: Boolean): String =
         KeyboardLayout.displayLabel(key, chinese, upper) ?: key.label.orEmpty()
 
+    private data class KeyDims(val keyWidth: Int, val keyHeight: Int, val spacing: Int, val spacerWidth: Int)
+
     private fun buildKeyboard(chinese: Boolean, upper: Boolean): ViewGroup {
         val context = paparazzi.context
         val res = context.resources
-        val keyWidth = res.getDimensionPixelSize(R.dimen.ime_key_width)
-        val keyHeight = res.getDimensionPixelSize(R.dimen.ime_key_height)
-        val spacing = res.getDimensionPixelSize(R.dimen.ime_key_spacing)
-        val spacerWidth = res.getDimensionPixelSize(R.dimen.ime_column_spacer)
+        val dims = KeyDims(
+            keyWidth = res.getDimensionPixelSize(R.dimen.ime_key_width),
+            keyHeight = res.getDimensionPixelSize(R.dimen.ime_key_height),
+            spacing = res.getDimensionPixelSize(R.dimen.ime_key_spacing),
+            spacerWidth = res.getDimensionPixelSize(R.dimen.ime_column_spacer),
+        )
 
         val mode = if (chinese) LanguageMode.CHINESE else LanguageMode.ENGLISH
         val root = LinearLayout(context).apply {
@@ -63,43 +67,14 @@ class KeyboardVisualRegressionTest {
         for (row in KeyboardLayout.rows(mode)) {
             val rowView = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             for (cell in row.cells) {
-                when (cell) {
-                    is Cell.KeyCell -> {
-                        val key = cell.key
-                        val view = TextView(context).apply {
-                            text = keyLabel(key, chinese, upper)
-                            gravity = Gravity.CENTER
-                            maxLines = 1
-                            includeFontPadding = false
-                            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, res.getDimension(key.textSizeRes()))
-                            setTextColor(res.getColor(key.textColorRes(), null))
-                            background = context.getDrawable(R.drawable.bg_key)
-                        }
-                        view.layoutParams = LinearLayout.LayoutParams(keyWidth, keyHeight).apply {
-                            marginEnd = spacing
-                        }
-                        rowView.addView(view)
-                    }
-                    Cell.Spacer -> rowView.addView(
-                        View(context),
-                        LinearLayout.LayoutParams(spacerWidth, ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                            marginEnd = spacing
-                        },
-                    )
-                    Cell.EmptyCell -> rowView.addView(
-                        View(context),
-                        LinearLayout.LayoutParams(keyWidth, ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                            marginEnd = spacing
-                        },
-                    )
-                }
+                appendCell(rowView, cell, dims, chinese, upper)
             }
             root.addView(
                 rowView,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    keyHeight,
-                ).apply { topMargin = spacing },
+                    dims.keyHeight,
+                ).apply { topMargin = dims.spacing },
             )
         }
         root.measure(
@@ -108,6 +83,40 @@ class KeyboardVisualRegressionTest {
         )
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
         return root
+    }
+
+    private fun appendCell(rowView: LinearLayout, cell: Cell, dims: KeyDims, chinese: Boolean, upper: Boolean) {
+        when (cell) {
+            is Cell.KeyCell -> rowView.addView(buildKeyCellView(cell.key, dims, chinese, upper))
+            Cell.Spacer -> rowView.addView(buildCellView(dims, dims.spacerWidth, ViewGroup.LayoutParams.MATCH_PARENT))
+            Cell.EmptyCell -> rowView.addView(buildCellView(dims, dims.keyWidth, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+    }
+
+    private fun buildKeyCellView(key: Key, dims: KeyDims, chinese: Boolean, upper: Boolean): TextView {
+        val context = paparazzi.context
+        val res = context.resources
+        val view = TextView(context).apply {
+            text = keyLabel(key, chinese, upper)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            includeFontPadding = false
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, res.getDimension(key.textSizeRes()))
+            setTextColor(res.getColor(key.textColorRes(), null))
+            background = context.getDrawable(R.drawable.bg_key)
+        }
+        view.layoutParams = LinearLayout.LayoutParams(dims.keyWidth, dims.keyHeight).apply {
+            marginEnd = dims.spacing
+        }
+        return view
+    }
+
+    private fun buildCellView(dims: KeyDims, width: Int, height: Int): View {
+        val view = View(paparazzi.context)
+        view.layoutParams = LinearLayout.LayoutParams(width, height).apply {
+            marginEnd = dims.spacing
+        }
+        return view
     }
 
     private fun Key.textColorRes(): Int = when (variant) {

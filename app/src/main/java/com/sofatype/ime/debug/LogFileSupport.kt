@@ -28,17 +28,18 @@ object LogFileTail {
             raf.seek(rawStart)
             val raw = ByteArray((size - rawStart).toInt())
             raf.readFully(raw)
-            if (rawStart > 0) {
-                raf.seek(rawStart - 1)
-                val prev = raf.read()
-                if (prev != '\n'.code) {
-                    val firstNewline = raw.indexOf('\n'.code.toByte())
-                    if (firstNewline >= 0) return raw.copyOfRange(firstNewline + 1, raw.size)
-                    return ByteArray(0)
-                }
-            }
-            return raw
+            return alignToLineStart(raf, rawStart, raw)
         }
+    }
+
+    private fun alignToLineStart(raf: RandomAccessFile, rawStart: Long, raw: ByteArray): ByteArray {
+        if (rawStart <= 0) return raw
+        raf.seek(rawStart - 1)
+        val prev = raf.read()
+        if (prev == '\n'.code) return raw
+        val firstNewline = raw.indexOf('\n'.code.toByte())
+        if (firstNewline >= 0) return raw.copyOfRange(firstNewline + 1, raw.size)
+        return ByteArray(0)
     }
 
     fun rewriteKeepingTail(file: File, keepBytes: Long): Long {

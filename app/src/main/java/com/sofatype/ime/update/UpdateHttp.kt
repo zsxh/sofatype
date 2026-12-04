@@ -58,22 +58,7 @@ object UpdateHttp {
                 throw HttpException(UpdateFailureReason.DOWNLOAD_NETWORK, status, "HTTP $status")
             }
 
-            val total = conn.contentLength.takeIf { it >= 0 }?.toLong()
-            var copied = 0L
-            conn.inputStream.use { input ->
-                dest.outputStream().use { output ->
-                    val buffer = ByteArray(BUFFER_BYTES)
-                    while (true) {
-                        if (isCancelled()) throw CancelledException()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        copied += read
-                        onProgress(copied, total)
-                    }
-                    output.flush()
-                }
-            }
+            copyBody(conn, dest, onProgress, isCancelled)
             if (isCancelled()) throw CancelledException()
         } catch (e: CancelledException) {
             dest.delete()
@@ -92,6 +77,40 @@ object UpdateHttp {
             )
         } finally {
             conn.disconnect()
+        }
+    }
+
+    private fun copyBody(
+        conn: HttpURLConnection,
+        dest: File,
+        onProgress: (bytesRead: Long, totalBytes: Long?) -> Unit,
+        isCancelled: () -> Boolean,
+    ) {
+        val total = conn.contentLength.takeIf { it >= 0 }?.toLong()
+        conn.inputStream.use { input ->
+            dest.outputStream().use { output ->
+                copyChunks(input, output, total, onProgress, isCancelled)
+                output.flush()
+            }
+        }
+    }
+
+    private fun copyChunks(
+        input: java.io.InputStream,
+        output: java.io.OutputStream,
+        total: Long?,
+        onProgress: (bytesRead: Long, totalBytes: Long?) -> Unit,
+        isCancelled: () -> Boolean,
+    ) {
+        var copied = 0L
+        val buffer = ByteArray(BUFFER_BYTES)
+        while (true) {
+            if (isCancelled()) throw CancelledException()
+            val read = input.read(buffer)
+            if (read < 0) break
+            output.write(buffer, 0, read)
+            copied += read
+            onProgress(copied, total)
         }
     }
 

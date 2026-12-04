@@ -45,9 +45,7 @@ class HttpRouterTest {
 
     private fun indexOfEmptyLine(bytes: ByteArray): Int {
         for (i in 0..bytes.size - 4) {
-            if (bytes[i] == 0x0D.toByte() && bytes[i + 1] == 0x0A.toByte() &&
-                bytes[i + 2] == 0x0D.toByte() && bytes[i + 3] == 0x0A.toByte()
-            ) {
+            if (bytes.copyOfRange(i, i + 4).contentEquals(CRLF_CRLF)) {
                 return i
             }
         }
@@ -107,5 +105,9 @@ class HttpRouterTest {
         val bytes = (HttpRouter.route(request("GET", "/")) as RouteResult.Respond).bytes
         val text = String(bytes, StandardCharsets.US_ASCII)
         assertTrue(text.contains("Connection: close\r\n"))
+    }
+
+    private companion object {
+        val CRLF_CRLF = byteArrayOf(0x0D, 0x0A, 0x0D, 0x0A)
     }
 }

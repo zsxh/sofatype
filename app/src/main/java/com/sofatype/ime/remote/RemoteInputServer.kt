@@ -233,6 +233,8 @@ class RemoteInputServer(
         }
     }
 
+    private enum class WsFrameOutcome { CONTINUE, DONE, DONE_AFTER_PEER_CLOSE }
+
     private fun wsLoop(
         input: BufferedInputStream,
         delegate: WsSessionDelegate?,
@@ -241,49 +243,86 @@ class RemoteInputServer(
     ) {
         val assembler = WsMessageAssembler()
         try {
-            while (true) {
-                val frame = WsFrameCodec.readFrom(input) ?: break
-                when (frame.opcode) {
-                    WsOpcode.PING -> writer.writeRaw(WsFrameCodec.encode(WsOpcode.PONG, frame.payload))
-                    WsOpcode.PONG -> Unit
-                    WsOpcode.CLOSE -> {
-                        writer.writeRaw(WsFrameCodec.encode(WsOpcode.CLOSE, closeReplyPayload(frame.payload)))
-                        return
-                    }
-                    else -> assembler.feed(frame)?.let { message ->
-                        when {
-                            delegate == null ->
-                                writer.writeRaw(WsFrameCodec.encode(message.opcode, validatedPayload(message)))
-                            message.opcode == WsOpcode.TEXT -> {
-                                val reply = delegate.onTextMessage(validatedText(message))
-                                if (reply is WsReply.Text || reply is WsReply.TextThenClose) {
-                                    writer.writeRaw(
-                                        WsFrameCodec.encode(
-                                            WsOpcode.TEXT,
-                                            replyText(reply).toByteArray(StandardCharsets.UTF_8),
-                                        ),
-                                    )
-                                }
-                                if (reply is WsReply.TextThenClose) {
-                                    writer.writeRaw(
-                                        WsFrameCodec.encode(WsOpcode.CLOSE, closeCodeBytes(reply.closeCode))
-                                    )
-
-                                    awaitPeerClose(input, socket)
-                                    return
-                                }
-                            }
-
-                            else -> Unit
-                        }
-                    }
-                }
-            }
+            pumpWsFrames(input, delegate, socket, writer, assembler)
         } catch (e: WsProtocolException) {
             runCatching {
                 writer.writeRaw(WsFrameCodec.encode(WsOpcode.CLOSE, closeCodeBytes(e.closeCode)))
             }
         }
+    }
+
+    private fun pumpWsFrames(
+        input: BufferedInputStream,
+        delegate: WsSessionDelegate?,
+        socket: Socket,
+        writer: ConnectionWriter,
+        assembler: WsMessageAssembler,
+    ) {
+        while (true) {
+            val frame = WsFrameCodec.readFrom(input) ?: break
+            val outcome = dispatchWsFrame(writer, delegate, assembler, frame)
+            if (outcome == WsFrameOutcome.DONE_AFTER_PEER_CLOSE) {
+                awaitPeerClose(input, socket)
+                return
+            }
+            if (outcome == WsFrameOutcome.DONE) return
+        }
+    }
+
+    private fun dispatchWsFrame(
+        writer: ConnectionWriter,
+        delegate: WsSessionDelegate?,
+        assembler: WsMessageAssembler,
+        frame: WsFrameData,
+    ): WsFrameOutcome {
+        when (frame.opcode) {
+            WsOpcode.PING -> writer.writeRaw(WsFrameCodec.encode(WsOpcode.PONG, frame.payload))
+            WsOpcode.PONG -> Unit
+            WsOpcode.CLOSE -> {
+                writer.writeRaw(WsFrameCodec.encode(WsOpcode.CLOSE, closeReplyPayload(frame.payload)))
+                return WsFrameOutcome.DONE
+            }
+            else ->
+                return if (handleWsDataMessage(writer, delegate, assembler, frame)) {
+                    WsFrameOutcome.DONE_AFTER_PEER_CLOSE
+                } else {
+                    WsFrameOutcome.CONTINUE
+                }
+        }
+        return WsFrameOutcome.CONTINUE
+    }
+
+    private fun handleWsDataMessage(
+        writer: ConnectionWriter,
+        delegate: WsSessionDelegate?,
+        assembler: WsMessageAssembler,
+        frame: WsFrameData,
+    ): Boolean {
+        val message = assembler.feed(frame) ?: return false
+        when {
+            delegate == null ->
+                writer.writeRaw(WsFrameCodec.encode(message.opcode, validatedPayload(message)))
+            message.opcode == WsOpcode.TEXT -> {
+                val reply = delegate.onTextMessage(validatedText(message))
+                if (reply is WsReply.Text || reply is WsReply.TextThenClose) {
+                    writer.writeRaw(
+                        WsFrameCodec.encode(
+                            WsOpcode.TEXT,
+                            replyText(reply).toByteArray(StandardCharsets.UTF_8),
+                        ),
+                    )
+                }
+                if (reply is WsReply.TextThenClose) {
+                    writer.writeRaw(
+                        WsFrameCodec.encode(WsOpcode.CLOSE, closeCodeBytes(reply.closeCode))
+                    )
+                    return true
+                }
+            }
+
+            else -> Unit
+        }
+        return false
     }
 
     private fun replyText(reply: WsReply): String = when (reply) {
@@ -297,24 +336,29 @@ class RemoteInputServer(
         val previousTimeout = runCatching { socket.soTimeout }.getOrDefault(0)
         runCatching { socket.soTimeout = PEER_CLOSE_READ_TIMEOUT_MS }
         try {
-            while (System.currentTimeMillis() < deadline) {
-                if (input.available() > 0) {
-                    val frame = try {
-                        WsFrameCodec.readFrom(input)
-                    } catch (_: java.io.IOException) {
-                        return
-                    } ?: return
-                    if (frame.opcode == WsOpcode.CLOSE) return
-
-                    continue
-                }
-                Thread.sleep(10)
-            }
+            awaitPeerCloseUntil(input, deadline)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         } finally {
             runCatching { socket.soTimeout = previousTimeout }
         }
+    }
+
+    private fun awaitPeerCloseUntil(input: BufferedInputStream, deadline: Long) {
+        while (System.currentTimeMillis() < deadline) {
+            if (peerSentClose(input)) return
+            Thread.sleep(10)
+        }
+    }
+
+    private fun peerSentClose(input: BufferedInputStream): Boolean {
+        if (input.available() <= 0) return false
+        val frame = try {
+            WsFrameCodec.readFrom(input)
+        } catch (_: java.io.IOException) {
+            return true
+        } ?: return true
+        return frame.opcode == WsOpcode.CLOSE
     }
 
     private fun validatedText(message: WsMessage): String {

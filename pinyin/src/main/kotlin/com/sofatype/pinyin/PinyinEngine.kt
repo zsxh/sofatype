@@ -4,6 +4,7 @@ import java.io.InputStream
 
 data class Candidate(val word: String, val freq: Double)
 
+@Suppress("TooManyFunctions")
 class PinyinEngine private constructor(
     private val data: DictData,
     private val segmenter: PinyinSegmenter,
@@ -107,32 +108,62 @@ class PinyinEngine private constructor(
         reach[0][0] = true
         var matched = false
         for (p in 0 until len) {
-            for (i in 0 until n) {
-                if (!reach[p][i]) continue
-                val syl = data.syllables[entry.syllableIds[i]]
-
-                if (len - p >= syl.length && input.regionMatches(p, syl, 0, syl.length)) {
-                    val next = p + syl.length
-                    if (next == len) matched = true else if (i + 1 < n) reach[next][i + 1] = true
-                }
-
-                if (syl.length >= 2 && isRetroflexInitial(syl) &&
-                    len - p >= 2 && input.regionMatches(p, syl, 0, 2)
-                ) {
-                    val next = p + 2
-                    if (next == len) matched = true else if (i + 1 < n) reach[next][i + 1] = true
-                }
-
-                if (input[p] == syl[0]) {
-                    val next = p + 1
-                    if (next == len) matched = true else if (i + 1 < n) reach[next][i + 1] = true
-                }
-
-                if (len - p < syl.length && syl.regionMatches(0, input, p, len - p)) matched = true
-            }
+            if (advanceRowAt(input, entry, p, reach)) matched = true
         }
         return matched
     }
+
+    private fun advanceRowAt(
+        input: String,
+        entry: DictData.Entry,
+        p: Int,
+        reach: Array<BooleanArray>,
+    ): Boolean {
+        var matched = false
+        for (i in 0 until entry.syllableIds.size) {
+            if (reach[p][i] && advanceMixed(input, entry, p, i, reach)) matched = true
+        }
+        return matched
+    }
+
+    private fun advanceMixed(
+        input: String,
+        entry: DictData.Entry,
+        p: Int,
+        i: Int,
+        reach: Array<BooleanArray>,
+    ): Boolean {
+        val len = input.length
+        val n = entry.syllableIds.size
+        val syl = data.syllables[entry.syllableIds[i]]
+        var matched = false
+
+        if (len - p >= syl.length && input.regionMatches(p, syl, 0, syl.length)) {
+            if (markReach(len, p + syl.length, i, reach)) matched = true
+        }
+
+        if (hasRetroflexShape(syl) && len - p >= 2 && input.regionMatches(p, syl, 0, 2)) {
+            if (markReach(len, p + 2, i, reach)) matched = true
+        }
+
+        if (input[p] == syl[0]) {
+            if (markReach(len, p + 1, i, reach)) matched = true
+        }
+
+        if (len - p < syl.length && syl.regionMatches(0, input, p, len - p)) matched = true
+        return matched
+    }
+
+    private fun hasRetroflexShape(syllable: String): Boolean =
+        syllable.length >= 2 && isRetroflexInitial(syllable)
+
+    private fun markReach(len: Int, next: Int, i: Int, reach: Array<BooleanArray>): Boolean =
+        if (next == len) {
+            true
+        } else {
+            if (i + 1 < reach[0].size) reach[next][i + 1] = true
+            false
+        }
 
     private fun isRetroflexInitial(syllable: String): Boolean =
         syllable[1] == 'h' && (syllable[0] == 'z' || syllable[0] == 'c' || syllable[0] == 's')
