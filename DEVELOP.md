@@ -62,9 +62,13 @@ workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖
 
   ```bash
   nix run .#tv-avd        # 创建 AVD（首次执行一次）
-  nix run .#tv-emulator   # 启动模拟器
+  nix run .#tv-emulator-headless   # 启动模拟器（推荐入口：日常开发与走查默认用这个；无窗口，冷启，不读不写快照；-- 后可叠加参数）
+  nix run .#tv-emulator   # 带窗口（需要观察画面 / 手动交互时用；加载已有快照，无快照则冷启并在退出时保存）
   ```
 
+  headless 为推荐 / 默认开发测试入口（T118 / T120）：截图、logcat、dumpsys 取证链与带窗口完全一致，资源占用更低，也是 CI 化的标准形态；`nix run .#tv-emulator -- <参数>` 全量透传保留给低频参数组合。
+
+  `tv-emulator` 支持参数透传（T118）：`--` 后参数原样到达 emulator。冷启 / 快照恢复判据：`adb shell cat /proc/uptime`，秒级 = 冷启，数百秒以上 = 快照恢复。
   遥控器对应：方向键 = 十字键，回车 = OK，退格 = 返回。
   就绪判据：启动后约 60 秒内 `adb devices` 显示 `device`；`unauthorized` = adb 钥匙不匹配，停手核对，勿继续装包。
   收尾：`adb emu kill`，确认 5554/5555 无监听。
