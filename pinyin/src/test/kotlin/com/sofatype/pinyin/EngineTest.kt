@@ -60,11 +60,10 @@ class EngineTest {
     }
 
     @Test
-    fun `候选按词库内建频次降序`() {
+    fun `完整命中组置顶_组内按频次降序_未完成组殿后`() {
         val result = engine().query("ke")
         assertEquals(
-            listOf("客" to 523.526794166, "客厅" to 141.29744947, "课" to 88.8, "柯" to 1.2, "客厅里" to 3.0)
-                .sortedByDescending { it.second }.map { it.first },
+            listOf("客", "课", "柯", "客厅", "客厅里"),
             result.map { it.word },
         )
 

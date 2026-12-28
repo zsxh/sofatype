@@ -38,29 +38,33 @@ class AbbrQueryTest {
 
     @Test
     fun `两字母声母形态命中纯声母首音节词`() {
-        assertEquals(listOf("中国", "重"), wordsOf(engine(), "zh"))
+        assertEquals(
+            "重(zhong) 经 zh 翘舌形态完整命中置顶；中国缩写 zg 不匹配 zh、混合解析未完成量大一档沉后",
+            listOf("重", "中国"),
+            wordsOf(engine(), "zh"),
+        )
 
         assertEquals(emptyList<Candidate>(), engine().query("zr"))
     }
 
     @Test
-    fun `三层级合并_全拼路排前_简拼次之_混合路殿后`() {
-        assertEquals(listOf("傻哈", "上海", "山"), wordsOf(engine(), "sh"))
+    fun `sh_三路完整命中归一组内按频次`() {
+        assertEquals("上海/傻哈 简拼完整命中，山 经 sh 翘舌形态完整命中，三者同组按频次", listOf("上海", "山", "傻哈"), wordsOf(engine(), "sh"))
     }
 
     @Test
-    fun `单字母取简拼路超集按频次统一排序`() {
+    fun `单字母简拼路_完整命中单字置顶_未完成词殿后`() {
         val engine = engine()
-        assertEquals(listOf("上海", "山", "傻哈", "嘶"), wordsOf(engine, "s"))
-        assertEquals(100.0, engine.query("s").first().freq, 0.0)
-        assertEquals(10.0, engine.query("s").last().freq, 0.0)
+        assertEquals(listOf("山", "嘶", "上海", "傻哈"), wordsOf(engine, "s"))
+        assertEquals(50.0, engine.query("s").first().freq, 0.0)
+        assertEquals(20.0, engine.query("s").last().freq, 0.0)
     }
 
     @Test
     fun `单字母多读音只按匹配读音计频`() {
         val engine = engine()
-        assertEquals(listOf("中国", "重"), wordsOf(engine, "z"))
-        assertEquals(50.0, engine.query("z").last().freq, 0.0)
+        assertEquals(listOf("重", "中国"), wordsOf(engine, "z"))
+        assertEquals(60.0, engine.query("z").last().freq, 0.0)
         assertEquals(listOf("重"), wordsOf(engine, "c"))
         assertEquals(100.0, engine.query("c").single().freq, 0.0)
     }
@@ -92,7 +96,7 @@ class AbbrQueryTest {
 
     @Test
     fun `limit 截断简拼候选`() {
-        assertEquals(listOf("上海", "山"), wordsOf(engine(), "s", limit = 2))
+        assertEquals(listOf("山", "嘶"), wordsOf(engine(), "s", limit = 2))
         assertEquals(0, engine().query("s", limit = 0).size)
     }
 

@@ -62,14 +62,19 @@ class MovieHotwordRankingTest {
     }
 
     @Test
-    fun `真实资产混合查询_影视词位次在静态热词之前`() {
+    fun `真实资产混合查询_未完成量小者居前_影视长词沉后`() {
         refreshRealPool("哪吒之魔童降世", "消失的她", "满江红")
         val loader = loaderWithRealPool()
         loader.preloadSequence()
         val ne = words(loader, "ne")
-        assertTrue(ne.contains("哪吒之魔童降世"))
-        assertTrue(ne.contains("南二环"))
-        assertTrue("影视词应排在静态热词之前", ne.indexOf("哪吒之魔童降世") < ne.indexOf("南二环"))
+        assertTrue(
+            "ne 前排应为完整命中组（呢/儿系词 u=0，T117 统一排序）",
+            ne.take(5).all { it in setOf("呢", "女儿", "哪儿", "那儿", "鸟儿") },
+        )
+        assertTrue(
+            "影视长词「哪吒之魔童降世」(u=6) 沉底不在 ne top20（T117 未完成量惩罚；可搜出性由长片名整拼与简拼用例承担）",
+            ne.none { it == "哪吒之魔童降世" },
+        )
     }
 
     @Test
@@ -79,7 +84,7 @@ class MovieHotwordRankingTest {
         loader.preloadSequence()
         val ne = words(loader, "ne")
         assertEquals("呢", ne.firstOrNull())
-        assertTrue(ne.contains("哪吒之魔童降世"))
+        assertTrue("影视长词不应进入 ne 前排（T117 未完成量惩罚沉底）", ne.take(5).none { it == "哪吒之魔童降世" })
     }
 
     @Test

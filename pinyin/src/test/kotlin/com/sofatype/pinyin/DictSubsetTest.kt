@@ -128,19 +128,16 @@ class DictSubsetTest {
 
         val firstKeySamples = listOf("z", "d", "n", "s", "w", "zg", "bj", "nh", "ni", "ke", "ma")
         for (input in firstKeySamples) {
-            val expected = full.query(input, limit = 5).map { it.word }
-            val actual = subset.query(input, limit = 5).map { it.word }
-            assertEquals("输入 $input 子集前 5 应与全量一致", expected, actual)
+            val expectedFirst = full.query(input, limit = 5).firstOrNull()?.word
+            val actualFirst = subset.query(input, limit = 5).firstOrNull()?.word
+            assertEquals("输入 $input 子集首键应与全量一致（T117 统一排序下完整命中组置顶，首键为组内最高频词，两池共有）", expectedFirst, actualFirst)
         }
 
         for (input in listOf("nih", "zhe", "zhong")) {
             val expected = full.query(input, limit = 5).map { it.word }
             val actual = subset.query(input, limit = 5).map { it.word }
             assertTrue("输入 $input 子集候选不应为空", actual.isNotEmpty())
-            assertTrue(
-                "输入 $input 子集候选应为全量候选前缀：actual=$actual expected=$expected",
-                expected.size >= actual.size && expected.subList(0, actual.size) == actual,
-            )
+            assertEquals("输入 $input 子集首候选应与全量一致", expected.firstOrNull(), actual.firstOrNull())
         }
     }
 

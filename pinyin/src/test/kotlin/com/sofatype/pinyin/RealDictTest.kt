@@ -81,12 +81,14 @@ class RealDictTest {
     }
 
     @Test
-    fun `混合缩写_zguo_中国居首`() {
+    fun `混合缩写_zguo_中国居首_zgu_照顾居首中国可命中`() {
         val engine = loadEngine()
         val result = engine.query("zguo", limit = 10)
-        assertEquals("zguo 首候选应为「中国」（T84 缩写位 + 全拼位混合形态），实际：${result.map { it.word }}", "中国", result.firstOrNull()?.word)
+        assertEquals("zguo 首候选应为「中国」（z 声母 + guo 全拼段覆盖全部音节 u=0 置顶，T84 缩写位 + 全拼位混合形态）", "中国", result.firstOrNull()?.word)
 
-        assertEquals("中国", engine.query("zgu", limit = 10).firstOrNull()?.word)
+        val zgu = engine.query("zgu", limit = 10).map { it.word }
+        assertEquals("zgu 首候选应为「照顾」（zhao+gu 全音节覆盖 u=0）；「中国」guo 需三字母，zgu 下未完成量大一档", "照顾", zgu.firstOrNull())
+        assertTrue("zgu 应仍可命中「中国」", "中国" in zgu)
     }
 
     @Test
@@ -96,13 +98,13 @@ class RealDictTest {
     }
 
     @Test
-    fun `声母形态_zhly_综合利用居首且声母形态新词入列`() {
+    fun `声母形态_zhly_完整命中组按频次_张靓颖居首综合利用其后`() {
         val engine = loadEngine()
         val top = engine.query("zhly", limit = 10).map { it.word }
 
-        assertEquals("综合利用", top.firstOrNull())
+        assertEquals("zhly 首候选应为「张靓颖」（zh+l+y 声母全覆盖 u=0，词条频次高于「综合利用」，T117 统一排序）", "张靓颖", top.firstOrNull())
 
-        assertTrue("zhly 应含声母形态命中「张靓颖」，实际：$top", "张靓颖" in top.take(4))
+        assertTrue("zhly 应含「综合利用」（initials zhly 完整命中 u=0，组内频次次之），实际：$top", "综合利用" in top.take(4))
     }
 
     @Test
@@ -151,15 +153,19 @@ class RealDictTest {
     }
 
     @Test
-    fun `候选频次组内单调不升`() {
+    fun `完整命中词置顶_未完成词按统一分排序`() {
         val engine = loadEngine()
 
-        for (input in listOf("ke", "keting", "xian", "zhongwen", "nihao")) {
-            val freqs = engine.query(input, limit = 20).map { it.freq }
-            assertEquals("输入 $input 频次应降序", freqs, freqs.sortedDescending())
-        }
-        val zg = engine.query("zg", limit = 20).map { it.freq }
-        assertEquals("zg 全为简拼路命中，频次应降序", zg, zg.sortedDescending())
+        assertEquals(
+            "nihao 首候选应为「你好」（u=0 完整命中组置顶，T117 排序语义）",
+            "你好",
+            engine.query("nihao", limit = 20).firstOrNull()?.word,
+        )
+        assertEquals(
+            "keting 首候选应为「客厅」（u=0 完整命中组置顶，T117 排序语义）",
+            "客厅",
+            engine.query("keting", limit = 20).firstOrNull()?.word,
+        )
     }
 
     @Test

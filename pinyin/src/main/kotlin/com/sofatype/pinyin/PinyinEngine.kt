@@ -1,6 +1,7 @@
 package com.sofatype.pinyin
 
 import java.io.InputStream
+import kotlin.math.ln
 
 data class Candidate(val word: String, val freq: Double)
 
@@ -8,6 +9,7 @@ data class Candidate(val word: String, val freq: Double)
 class PinyinEngine private constructor(
     private val data: DictData,
     private val segmenter: PinyinSegmenter,
+    private val incompletePenalty: Double,
 ) {
 
     private val quanpins: Array<String> = Array(data.entryCount) { i ->
@@ -46,86 +48,92 @@ class PinyinEngine private constructor(
         if (limit <= 0 || input.length > MAX_INPUT_LEN) return emptyList()
         if (!PinyinSegmenter.isValidInput(input)) return emptyList()
 
-        val full = rankedFull(input)
-        val abbr = rankedAbbr(input)
-
-        val merged = when {
-            input.length == 1 -> abbr
-            else -> {
-                val seen = HashSet<Int>(full.size * 2 + abbr.size * 2)
-                for ((wordId, _) in full) seen.add(wordId)
-                val abbrOnly = ArrayList<Pair<Int, Double>>(abbr.size)
-                for (hit in abbr) if (seen.add(hit.first)) abbrOnly.add(hit)
-                val mixed = rankedMixed(input, seen)
-                full + abbrOnly + mixed
-            }
+        val pool = HashMap<Int, Match>()
+        if (input.length == 1) {
+            collectAbbr(input, pool)
+        } else {
+            collectFull(input, pool)
+            collectAbbr(input, pool)
+            collectMixed(input, pool)
         }
-        return merged.take(limit).map { (wordId, freq) -> Candidate(data.words[wordId], freq) }
+        return sortMatches(pool)
+            .take(limit)
+            .map { (wordId, match) -> Candidate(data.words[wordId], match.freq) }
     }
 
-    private fun rankedFull(input: String): List<Pair<Int, Double>> {
-        val heads = segmenter.firstSyllables(input)
-        if (heads.isEmpty()) return emptyList()
-        val matches = HashMap<Int, Pair<Double, Int>>()
-        for (head in heads) {
+    private fun collectFull(input: String, pool: HashMap<Int, Match>) {
+        for (head in segmenter.firstSyllables(input)) {
             val bucket = buckets[head] ?: continue
             for (i in bucket) {
                 if (!quanpins[i].startsWith(input)) continue
-                accumulateMatch(matches, data.entries[i], i)
+                absorbMatch(pool, data.entries[i], i, fullIncomplete(data.entries[i], input))
             }
         }
-        return sortMatches(matches)
     }
 
-    private fun rankedAbbr(input: String): List<Pair<Int, Double>> {
-        if (input.isEmpty()) return emptyList()
-        val bucket = initialBuckets[input[0]] ?: return emptyList()
-        val matches = HashMap<Int, Pair<Double, Int>>()
+    private fun collectAbbr(input: String, pool: HashMap<Int, Match>) {
+        if (input.isEmpty()) return
+        val bucket = initialBuckets[input[0]] ?: return
         for (i in bucket) {
             if (!initials[i].startsWith(input)) continue
-            accumulateMatch(matches, data.entries[i], i)
+            val entry = data.entries[i]
+            absorbMatch(pool, entry, i, (entry.syllableIds.size - input.length).toDouble())
         }
-        return sortMatches(matches)
     }
 
-    private fun rankedMixed(input: String, exclude: HashSet<Int>): List<Pair<Int, Double>> {
-        if (input.isEmpty()) return emptyList()
-        val bucket = initialBuckets[input[0]] ?: return emptyList()
-        val matches = HashMap<Int, Pair<Double, Int>>()
+    private fun collectMixed(input: String, pool: HashMap<Int, Match>) {
+        if (input.isEmpty()) return
+        val bucket = initialBuckets[input[0]] ?: return
         for (i in bucket) {
             val entry = data.entries[i]
-            if (excludedOrNotMatching(input, entry, exclude)) continue
-            accumulateMatch(matches, data.entries[i], i)
+            val incomplete = mixedIncomplete(input, entry) ?: continue
+            absorbMatch(pool, entry, i, incomplete)
         }
-        return sortMatches(matches)
     }
 
-    private fun excludedOrNotMatching(input: String, entry: DictData.Entry, exclude: HashSet<Int>): Boolean =
-        entry.wordId in exclude || !mixedSegmentMatch(input, entry)
+    private fun absorbMatch(pool: HashMap<Int, Match>, entry: DictData.Entry, entryIndex: Int, incomplete: Double) {
+        val prev = pool[entry.wordId]
+        if (prev == null || beatsMatch(prev, entry, entryIndex, incomplete)) {
+            pool[entry.wordId] = Match(incomplete, entry.freq, entryIndex, scoreOf(entry.freq, incomplete))
+        }
+    }
 
-    private fun mixedSegmentMatch(input: String, entry: DictData.Entry): Boolean {
+    private fun beatsMatch(prev: Match, entry: DictData.Entry, entryIndex: Int, incomplete: Double): Boolean =
+        incomplete < prev.incomplete || (incomplete == prev.incomplete && beatsOnTie(prev, entry, entryIndex))
+
+    private fun beatsOnTie(prev: Match, entry: DictData.Entry, entryIndex: Int): Boolean =
+        entry.freq > prev.freq || (entry.freq == prev.freq && entryIndex < prev.entryIndex)
+
+    private fun scoreOf(freq: Double, incomplete: Double): Double =
+        if (freq > 0.0) ln(freq) - incompletePenalty * incomplete else Double.NEGATIVE_INFINITY
+
+    private fun fullIncomplete(entry: DictData.Entry, input: String): Double {
+        var covered = 0
+        for (j in entry.syllableIds.indices) {
+            val len = data.syllables[entry.syllableIds[j]].length
+            val next = covered + len
+            if (next == input.length) return (entry.syllableIds.size - j - 1).toDouble()
+            if (next > input.length) {
+                return entry.syllableIds.size - j - (input.length - covered).toDouble() / len
+            }
+            covered = next
+        }
+        return 0.0
+    }
+
+    private fun mixedIncomplete(input: String, entry: DictData.Entry): Double? {
         val n = entry.syllableIds.size
         val len = input.length
         val reach = Array(len + 1) { BooleanArray(n) }
         reach[0][0] = true
-        var matched = false
+        var best = Double.POSITIVE_INFINITY
         for (p in 0 until len) {
-            if (advanceRowAt(input, entry, p, reach)) matched = true
+            for (i in 0 until n) {
+                if (!reach[p][i]) continue
+                best = minOf(best, advanceMixed(input, entry, p, i, reach))
+            }
         }
-        return matched
-    }
-
-    private fun advanceRowAt(
-        input: String,
-        entry: DictData.Entry,
-        p: Int,
-        reach: Array<BooleanArray>,
-    ): Boolean {
-        var matched = false
-        for (i in 0 until entry.syllableIds.size) {
-            if (reach[p][i] && advanceMixed(input, entry, p, i, reach)) matched = true
-        }
-        return matched
+        return if (best.isInfinite()) null else best
     }
 
     private fun advanceMixed(
@@ -134,58 +142,61 @@ class PinyinEngine private constructor(
         p: Int,
         i: Int,
         reach: Array<BooleanArray>,
-    ): Boolean {
+    ): Double {
         val len = input.length
         val n = entry.syllableIds.size
         val syl = data.syllables[entry.syllableIds[i]]
-        var matched = false
+        var best = Double.POSITIVE_INFINITY
 
         if (len - p >= syl.length && input.regionMatches(p, syl, 0, syl.length)) {
-            if (markReach(len, p + syl.length, i, reach)) matched = true
+            best = consume(len, p + syl.length, n, i, reach, best)
         }
 
         if (hasRetroflexShape(syl) && len - p >= 2 && input.regionMatches(p, syl, 0, 2)) {
-            if (markReach(len, p + 2, i, reach)) matched = true
+            best = consume(len, p + 2, n, i, reach, best)
         }
 
         if (input[p] == syl[0]) {
-            if (markReach(len, p + 1, i, reach)) matched = true
+            best = consume(len, p + 1, n, i, reach, best)
         }
 
-        if (len - p < syl.length && syl.regionMatches(0, input, p, len - p)) matched = true
-        return matched
+        if (len - p < syl.length && syl.regionMatches(0, input, p, len - p)) {
+            best = minOf(best, n - i - (len - p).toDouble() / syl.length)
+        }
+        return best
     }
+
+    private fun consume(len: Int, next: Int, n: Int, i: Int, reach: Array<BooleanArray>, best: Double): Double =
+        if (next == len) {
+            minOf(best, (n - i - 1).toDouble())
+        } else {
+            if (i + 1 < n) reach[next][i + 1] = true
+            best
+        }
 
     private fun hasRetroflexShape(syllable: String): Boolean =
         syllable.length >= 2 && isRetroflexInitial(syllable)
 
-    private fun markReach(len: Int, next: Int, i: Int, reach: Array<BooleanArray>): Boolean =
-        if (next == len) {
-            true
-        } else {
-            if (i + 1 < reach[0].size) reach[next][i + 1] = true
-            false
-        }
-
     private fun isRetroflexInitial(syllable: String): Boolean =
         syllable[1] == 'h' && (syllable[0] == 'z' || syllable[0] == 'c' || syllable[0] == 's')
 
-    @Suppress("ComplexCondition")
-    private fun accumulateMatch(matches: HashMap<Int, Pair<Double, Int>>, entry: DictData.Entry, entryIndex: Int) {
-        val prev = matches[entry.wordId]
-        if (prev == null || entry.freq > prev.first || (entry.freq == prev.first && entryIndex < prev.second)) {
-            matches[entry.wordId] = entry.freq to entryIndex
-        }
+    private fun sortMatches(pool: HashMap<Int, Match>): List<Pair<Int, Match>> {
+        if (pool.isEmpty()) return emptyList()
+        return pool.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<Int, Match>> { if (it.value.incomplete == 0.0) 1 else 0 }
+                    .thenByDescending { it.value.score }
+                    .thenBy { it.value.entryIndex },
+            )
+            .map { it.key to it.value }
     }
 
-    private fun sortMatches(matches: HashMap<Int, Pair<Double, Int>>): List<Pair<Int, Double>> {
-        if (matches.isEmpty()) return emptyList()
-        return matches.entries
-            .sortedWith(
-                compareByDescending<Map.Entry<Int, Pair<Double, Int>>> { it.value.first }.thenBy { it.value.second }
-            )
-            .map { it.key to it.value.first }
-    }
+    private class Match(
+        val incomplete: Double,
+        val freq: Double,
+        val entryIndex: Int,
+        val score: Double,
+    )
 
     val entryCount: Int get() = data.entryCount
 
@@ -197,9 +208,14 @@ class PinyinEngine private constructor(
 
         const val MAX_INPUT_LEN: Int = 20
 
+        const val INCOMPLETE_PENALTY: Double = 2.5
+
         fun load(input: InputStream): PinyinEngine = fromData(DictFormat.read(input))
 
         fun fromData(data: DictData): PinyinEngine =
-            PinyinEngine(data, PinyinSegmenter(data.syllables.toSet()))
+            PinyinEngine(data, PinyinSegmenter(data.syllables.toSet()), INCOMPLETE_PENALTY)
+
+        fun fromData(data: DictData, incompletePenalty: Double): PinyinEngine =
+            PinyinEngine(data, PinyinSegmenter(data.syllables.toSet()), incompletePenalty)
     }
 }
