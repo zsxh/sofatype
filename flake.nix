@@ -150,7 +150,13 @@
           # 启动 TV 模拟器。遥控器对应：键盘方向键=十字键，回车=OK，退格=返回
           tv-emulator = mkApp "tv-emulator" ''
             ${common}
-            exec emulator -avd ${avdName}
+            exec emulator -avd ${avdName} "$@"
+          '';
+
+          # headless 场景入口：固定无窗口冷启基线，-- 后可叠加任意额外参数（T120）
+          tv-emulator-headless = mkApp "tv-emulator-headless" ''
+            ${common}
+            exec emulator -avd ${avdName} -no-window -no-snapshot -no-metrics "$@"
           '';
         }
       );
