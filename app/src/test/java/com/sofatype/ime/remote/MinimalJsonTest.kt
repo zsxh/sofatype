@@ -192,4 +192,37 @@ class MinimalJsonTest {
         assertEquals("-2.5e1", plain["n"])
         assertEquals("-2.5e1", (typed["n"] as MinimalJson.Value.Raw).literal)
     }
+
+    @Test
+    fun typedParseExposesNestedArraysAndObjects() {
+        val typed = MinimalJson.parseTopLevelObjectTyped("""{"a":[1,"x",true,null],"b":{"c":"d"}}""")
+        val array = typed["a"] as MinimalJson.Value.Arr
+        assertEquals(4, array.items.size)
+        assertTrue(array.items[0] is MinimalJson.Value.Raw)
+        assertEquals("x", (array.items[1] as MinimalJson.Value.Str).value)
+        assertTrue(array.items[3] is MinimalJson.Value.Raw)
+        val obj = typed["b"] as MinimalJson.Value.Obj
+        assertEquals("d", (obj.fields["c"] as MinimalJson.Value.Str).value)
+    }
+
+    @Test
+    fun typedParseHandlesEmptyAndNestedArrays() {
+        val typed = MinimalJson.parseTopLevelObjectTyped("""{"a":[],"b":[[1],[2,"y"]]}""")
+        assertTrue((typed["a"] as MinimalJson.Value.Arr).items.isEmpty())
+        val nested = (typed["b"] as MinimalJson.Value.Arr).items
+        assertEquals(2, nested.size)
+        assertEquals(1, (nested[0] as MinimalJson.Value.Arr).items.size)
+        assertEquals("y", ((nested[1] as MinimalJson.Value.Arr).items[1] as MinimalJson.Value.Str).value)
+    }
+
+    @Test
+    fun plainParseRejectsNestedValuesWithParseException() {
+        for (text in listOf("""{"a":[1]}""", """{"a":{"b":1}}""")) {
+            try {
+                parse(text)
+                throw AssertionError("嵌套结构应拒绝展平：$text")
+            } catch (_: MinimalJson.JsonParseException) {
+            }
+        }
+    }
 }

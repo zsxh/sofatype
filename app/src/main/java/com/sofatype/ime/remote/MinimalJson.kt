@@ -9,6 +9,10 @@ object MinimalJson {
         class Str(val value: String) : Value()
 
         class Raw(val literal: String) : Value()
+
+        class Arr(val items: List<Value>) : Value()
+
+        class Obj(val fields: Map<String, Value>) : Value()
     }
 
     fun parseTopLevelObject(text: String): Map<String, String> {
@@ -18,6 +22,8 @@ object MinimalJson {
             result[key] = when (value) {
                 is Value.Str -> value.value
                 is Value.Raw -> value.literal
+                is Value.Arr, is Value.Obj ->
+                    throw JsonParseException("字段 $key 为嵌套结构，无法展平为字符串")
             }
         }
         return result
@@ -91,6 +97,8 @@ object MinimalJson {
             val c = peek()
             return when {
                 c == '"' -> Value.Str(parseString())
+                c == '{' -> Value.Obj(parseObject())
+                c == '[' -> Value.Arr(parseArray())
                 c == 't' -> Value.Raw(parseLiteral("true"))
                 c == 'f' -> Value.Raw(parseLiteral("false"))
                 c == 'n' -> Value.Raw(parseLiteral("null"))
@@ -110,6 +118,29 @@ object MinimalJson {
                     c == '\\' -> out.append(readEscape())
                     c < ' ' -> throw JsonParseException("字符串含未转义控制字符")
                     else -> out.append(c)
+                }
+            }
+        }
+
+        private fun parseArray(): List<Value> {
+            expect('[')
+            val result = ArrayList<Value>()
+            skipWhitespace()
+            if (peek() == ']') {
+                pos++
+                return result
+            }
+            while (true) {
+                skipWhitespace()
+                result.add(parseValue())
+                skipWhitespace()
+                when (peek()) {
+                    ',' -> pos++
+                    ']' -> {
+                        pos++
+                        return result
+                    }
+                    else -> throw JsonParseException("位置 $pos：期望 ',' 或 ']'，实际 '${peek()}'")
                 }
             }
         }

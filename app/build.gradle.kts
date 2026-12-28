@@ -24,6 +24,11 @@ if (ciSigningVars.any { !it.isNullOrBlank() } && !hasCiSigning) {
     )
 }
 
+// T115：影视热词拉取间隔（小时）；-PsofatypeHotwordIntervalHours=<n> 构建期覆盖，缺省 12，非法值构建失败
+val hotwordIntervalHours = findProperty("sofatypeHotwordIntervalHours")?.let { raw ->
+    raw.toString().toIntOrNull() ?: throw GradleException("sofatypeHotwordIntervalHours 非整数：$raw")
+} ?: 12
+
 android {
     namespace = "com.sofatype.ime"
     compileSdk = 34 // 对齐 nix SDK 内 platform android-34
@@ -36,6 +41,8 @@ android {
         // PRD 第 12 章决策 19：版本随发布批次递增，首版基线 0.1.0(1)，当前 0.2.6(8)
         versionCode = 8
         versionName = "0.2.6"
+        // T115：影视热词外部源拉取间隔（小时），默认 12，构建期可用 -PsofatypeHotwordIntervalHours=<n> 覆盖
+        buildConfigField("int", "HOTWORD_FETCH_INTERVAL_HOURS", "$hotwordIntervalHours")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

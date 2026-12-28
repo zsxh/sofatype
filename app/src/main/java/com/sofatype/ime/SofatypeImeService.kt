@@ -5,8 +5,21 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import com.sofatype.ime.hotword.DoubanPageFetcher
+import com.sofatype.ime.hotword.DoubanPageParser
+import com.sofatype.ime.hotword.DoubanRoundFetcher
+import com.sofatype.ime.hotword.DoubanSource
+import com.sofatype.ime.hotword.MovieHotwordCoordinator
+import com.sofatype.ime.hotword.MovieHotwordRefresher
+import com.sofatype.ime.hotword.MovieHotwordScheduler
+import com.sofatype.ime.hotword.MovieHotwordStateStore
+import com.sofatype.ime.hotword.MoviePoolStore
+import com.sofatype.ime.hotword.MovieTitleAnnotator
 import com.sofatype.ime.remote.RemoteInputServerManager
 import com.sofatype.ime.remote.RemoteReentryFocusPolicy
+import java.io.File
+import kotlin.random.Random
+import kotlin.random.nextLong
 
 class SofatypeImeService : InputMethodService() {
 
@@ -23,6 +36,10 @@ class SofatypeImeService : InputMethodService() {
         const val DICT_HIGH_FREQ_ASSET_PATH = "dict/pinyin_dict_highfreq.bin"
 
         const val DICT_HOT_ASSET_PATH = "dict/hotwords.bin"
+
+        const val MOVIE_POOL_FILE_NAME = "hotword-movie-pool.txt"
+
+        const val MOVIE_STATE_FILE_NAME = "hotword-movie-state.txt"
     }
 
     // NOTE: 服务壳只留生命周期与组件装配（组合根）；主链职责见同包各组件（路由 / 装配 / 远程 / 状态渲染 / 候选栏）。
@@ -34,6 +51,7 @@ class SofatypeImeService : InputMethodService() {
         ImeTrace.d("onCreate")
 
         pinyinEngineLoader.startPreload()
+        movieHotwordCoordinator.maybeFetch()
     }
 
     private val session = KeyboardSession()
@@ -47,6 +65,7 @@ class SofatypeImeService : InputMethodService() {
                 fullAssetPath = DICT_ASSET_PATH,
                 highFreqAssetPath = DICT_HIGH_FREQ_ASSET_PATH,
                 hotAssetPaths = listOf(DICT_HOT_ASSET_PATH),
+                hotRuntimeData = { MoviePoolStore(File(filesDir, MOVIE_POOL_FILE_NAME)).readAsDictData() },
             ),
             onEngineReady = { scope, entryCount ->
                 ImeTrace.d("pinyin engine ready scope=$scope entryCount=$entryCount")
@@ -60,6 +79,35 @@ class SofatypeImeService : InputMethodService() {
     }
 
     private val pinyinQueryController = PinyinQueryController { pinyinEngineLoader }
+
+    // NOTE: 影视热词外部源（T115）：onCreate 与每次键盘拉起惰性检查落盘时间戳，到期轮次后台拉取落盘，成功后经 rebuild() 原子换装。
+    private val movieHotwordCoordinator: MovieHotwordCoordinator by lazy {
+        MovieHotwordCoordinator(
+            stateStore = MovieHotwordStateStore(File(filesDir, MOVIE_STATE_FILE_NAME)),
+            scheduler = MovieHotwordScheduler(
+                BuildConfig.HOTWORD_FETCH_INTERVAL_HOURS,
+                nowMs = { System.currentTimeMillis() },
+            ),
+            fetchRound = {
+                DoubanRoundFetcher(
+                    fetchBody = { url -> DoubanPageFetcher().fetch(url) },
+                    parsePage = DoubanPageParser::parse,
+                    applyDelayMs = { delay -> Thread.sleep(delay) },
+                    pageGapMs = { Random.nextLong(DoubanSource.PAGE_GAP_MS) },
+                    collectionGapMs = { Random.nextLong(DoubanSource.COLLECTION_GAP_MS) },
+                ).fetchAll()
+            },
+            refresher = {
+                MovieHotwordRefresher(
+                    store = MoviePoolStore(File(filesDir, MOVIE_POOL_FILE_NAME)),
+                    annotatorProvider = {
+                        pinyinEngineLoader.fullDictSnapshot()?.let { mainDict -> MovieTitleAnnotator(mainDict) }
+                    },
+                )
+            },
+            rebuild = { pinyinEngineLoader.rebuild() },
+        )
+    }
 
     private val composer = ChineseComposer(pinyinQueryController::query)
 
@@ -185,6 +233,7 @@ class SofatypeImeService : InputMethodService() {
         super.onStartInputView(info, restarting)
         composer.reset()
         session.candidateReturnKey = null
+        movieHotwordCoordinator.maybeFetch()
 
         ImeTrace.d("onStartInputView restarting=$restarting")
         if (RemoteInputServerManager.isRunning()) {
