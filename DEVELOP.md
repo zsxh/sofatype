@@ -45,7 +45,7 @@ workflow 在 `.github/workflows/`（T100，现共 5 个）。CI 构建环境与�
 | --- | --- | --- |
 | `ci.yml` | push / PR 到 `main`（纯文档与 Pages 路径忽略），或手动 dispatch | `assembleDebug` + `testDebugUnitTest` + `:pinyin:test` + `assembleRelease` + `:app:lintDebug` + detekt 双模块（T106；不含 Paparazzi 视觉回归与模拟器测试） |
 | `instrumented-smoke.yml` | push / PR 到 `main`（同 paths-ignore），或手动 dispatch | 模拟器 instrumented 冒烟 6 场景（T119；固定池前置零豆瓣外联；不阻塞 PR） |
-| `douban-hotword.yml` | push `v*` tag | 纯宿主真实豆瓣接口 JVM 核验 `:app:doubanRealTest`（T122；任何 HTTP 非 2xx / 风控 / 限流 / 无权限 / 网络 / 解析错误使 workflow 失败） |
+| `douban-hotword.yml` | push `v*` tag 或手动 dispatch | 纯宿主真实豆瓣接口 JVM 核验 `:app:doubanRealTest`（T122；任何 HTTP 非 2xx / 风控 / 限流 / 无权限 / 网络 / 解析错误使 workflow 失败） |
 | `release.yml` | push `v*` tag | 门禁（tag = versionName）→ 抽取 CHANGELOG 版本节 → `assembleRelease`（发布签名）→ 直发 GitHub Release，附件 `sofatype-<版本>.apk`（T105 起无 `-unsigned` 命名） |
 | `pages.yml` | `release.yml` 成功完成后自动（`workflow_run`），或手动 dispatch | 版本门禁（`site/data/home/zh.yaml` 下载直链与首屏 eyebrow 须等于期望版本）→ 构建官网（Hugo + OINK，源码在 `site/`）并复核构建产物 → 发布到 GitHub Pages：https://zsxh.github.io/sofatype/；Release 失败则官网不更新 |
 

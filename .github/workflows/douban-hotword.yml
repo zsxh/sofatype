@@ -1,6 +1,6 @@
 # T122：真实豆瓣接口 JVM 核验（纯宿主；不启模拟器）
 #
-# 触发时机沿用 push tags v*；与 release.yml 独立，不阻塞发布。
+# 触发时机：push tags v* 或手动 workflow_dispatch；与 release.yml 独立，不阻塞发布。
 # 运行显式任务 :app:doubanRealTest（只筛 DoubanRealFetchTest）：
 # T115 7 个热榜合集 + T122 3 个电影合集 + T122 电视剧评分检索，各取接口首页。
 # 该 suite 任何 HTTP 非 2xx / 风控 / 限流 / 无权限 / 网络异常 / 解析错误都使任务失败（判红）；
@@ -10,6 +10,7 @@ name: 豆瓣接口真实 JVM 核验（T122）
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
