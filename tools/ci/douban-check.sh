@@ -33,3 +33,12 @@ if [ ! -f "$RESULTS_DIR/integration/results.tsv" ]; then
   done
 fi
 adb logcat -d | grep -iE 'douban|hotword|IntegrationScenario|ImeKeyTrace' | tail -n 400 > "$RESULTS_DIR/logcat-summary.txt" || true
+
+# s12 结果判读：PASS 通过；FAIL_ALLOWED = 真实拉取失败（豆瓣对数据中心 IP 风控属预期），
+# 记录照旧（workflow 后续 summary/artifact step 为 if: always()，照常留痕），但 ::error:: 显红 exit 1
+LINE=$(awk -F '\t' '$1 == "s12_douban_hotword_fetch"' "$RESULTS_DIR/integration/results.tsv" | tail -n 1)
+STATUS=$(printf '%s' "$LINE" | cut -f2)
+case "$STATUS" in
+  PASS) echo "s12 判读：PASS（真实拉取成功，命中条数见 results.tsv 说明列）" ;;
+  *) echo "::error::s12 判读：${STATUS:-缺行}——真实拉取失败，已显红留证" >&2; exit 1 ;;
+esac
