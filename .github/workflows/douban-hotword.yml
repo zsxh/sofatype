@@ -69,8 +69,19 @@ jobs:
             adb push app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt /data/local/tmp/t119-pool-seed.txt
             adb shell run-as com.sofatype.ime mkdir -p files
             adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-pool-seed.txt files/hotword-movie-pool.txt
-            GUEST_EPOCH=$(adb shell date +%s | tr -d '[:space:]')
-            case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败：${GUEST_EPOCH}" >&2; exit 1;; esac
+            GUEST_EPOCH=""
+            for ATTEMPT in 1 2 3 4 5; do
+              GUEST_EPOCH=$(adb shell date +%s | tr -d '[:space:]' || true)
+              case "$GUEST_EPOCH" in
+                ''|*[!0-9]*) GUEST_EPOCH="" ;;
+                *) break ;;
+              esac
+              if [ "$ATTEMPT" -lt 5 ]; then
+                echo "guest 时钟读取第 ${ATTEMPT} 次无效（adbd 不稳定窗口），3 秒后重试" >&2
+                sleep 3
+              fi
+            done
+            case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败（5 次尝试均无效）" >&2; exit 1;; esac
             printf 'lastSuccessMs=%s\nlastAttemptMs=%s\n' "$((GUEST_EPOCH * 1000))" "$((GUEST_EPOCH * 1000))" > /tmp/t119-state-seed.txt
             adb push /tmp/t119-state-seed.txt /data/local/tmp/t119-state-seed.txt
             adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-state-seed.txt files/hotword-movie-state.txt
