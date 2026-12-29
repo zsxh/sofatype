@@ -1,22 +1,24 @@
-# Pages：push v* tag 时随发版重建官网并发布到 GitHub Pages（与 Release 同刻上线）
+# Pages：Release 工作流成功完成后重建官网并发布到 GitHub Pages（Release 先产出 APK，官网上线在后）
 #
 # 站点源码在 site/ 子目录（Hugo + OINK 主题，主题版本固定于 site/go.mod）。
-# 官网内容与发版强耦合（下载直链 / 版本号），按 tag 触发保证官网与 APK 同刻原子上线，
-# 避免发版提交先推 main 时官网抢先挂出新版本的下载直链（届时 APK 尚不存在）。
-# 非发版的官网内容修正：手动 dispatch 一次即可部署。
+# 官网内容与发版强耦合（下载直链 / 版本号），触发方式：Release 工作流 completed 且 conclusion=success。
+# 官网下载直链指向 releases/latest/download/...，若与 Release 并行触发，官网可能先挂出新版本直链
+# 而 APK 尚未发布（或 latest 仍指向旧版）；改为 Release 成功后再触发，Release 失败则官网不更新。
+# 不再响应 push tag；非发版的官网内容修正：手动 dispatch 一次即可部署。
 # 版本门禁（T121）：构建前校验 site/data/home/zh.yaml 下载直链资产文件名与首屏 eyebrow 版本号均与版本一致
-# （tag 触发取 tag 版本，手动 dispatch 取 app/build.gradle.kts versionName），不一致即失败显红、不部署；
-# 构建后再校验产物 index.html 含期望直链与首屏版本号，防源头字符串未渲染进产物。
+# （Release 成功触发取 Release run 的 head_branch（即 tag）版本，手动 dispatch 取 app/build.gradle.kts versionName），
+# 不一致即失败显红、不部署；构建后再校验产物 index.html 含期望直链与首屏版本号，防源头字符串未渲染进产物。
 # 构建口径按 OINK 部署文档（https://oink.pgsty.com/zh/docs/admin/deploy/）：
 # GOWORK / HUGO_MODULE_WORKSPACE 关闭、production 环境、--printPathWarnings（告警只读日志、不失败）、
 # --baseURL 取 configure-pages 算出的项目站点地址（https://zsxh.github.io/sofatype/）。
 # 首次启用：仓库 Settings → Pages → Build and deployment，Source 设为 GitHub Actions，
-# 之后手动 dispatch 一次（或等下一次发版 tag）完成首次部署。
+# 之后手动 dispatch 一次（或等下一次发版，Release 成功后自动触发）完成首次部署。
 name: Pages
 
 on:
-  push:
-    tags: ['v*']
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -26,13 +28,15 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   # 同级 checkout 的 workspace 绝不能参与 CI 构建
   GOWORK: off
   HUGO_MODULE_WORKSPACE: off
   HUGO_CACHEDIR: ${{ github.workspace }}/site/.hugo_cache
+  # workflow_run 触发时 Release run 的 head_branch 即 tag 名（如 v0.3.0）；手动 dispatch 为空
+  RELEASE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || '' }}
 
 defaults:
   run:
@@ -41,18 +45,27 @@ defaults:
 jobs:
   build:
     name: 构建官网
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: 检出源码
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # workflow_run 默认按默认分支头部检出，须显式检出 Release 对应的 tag 提交
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: 门禁：官网下载直链与包版本一致
         run: |
           set -euo pipefail
-          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
-            expected="${GITHUB_REF_NAME#v}"
+          if [ -n "${RELEASE_TAG:-}" ]; then
+            case "$RELEASE_TAG" in
+              v*) expected="${RELEASE_TAG#v}" ;;
+              *)
+                echo "::error::Release 工作流非 v* tag 触发（head_branch=${RELEASE_TAG}），无法确定期望版本" >&2
+                exit 1
+                ;;
+            esac
           else
             expected=$(grep -oE 'versionName = "[^"]+"' ../app/build.gradle.kts | head -n 1 | cut -d '"' -f2)
           fi
