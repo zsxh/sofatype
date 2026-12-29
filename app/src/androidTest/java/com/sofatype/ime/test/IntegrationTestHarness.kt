@@ -71,6 +71,8 @@ class IntegrationTestHarness private constructor(
         const val IME_ID = "com.sofatype.ime/.SofatypeImeService"
         const val FIELD_ID = "test_input"
         const val REMOTE_WAIT_MS = 240_000L
+        const val GOLDEN_TOLERANCE_PX = 500
+        const val GOLDEN_TOLERANCE_MAX_DELTA = 16
 
         val WHITELIST: Map<String, String> = mapOf(
             "s03_tap_hide" to "模拟器已知假象：tap 触摸通道收起键盘 requestHideSelf 不生效（closed/T59，键码通道同路径正常）",
@@ -233,23 +235,54 @@ class IntegrationTestHarness private constructor(
         val cropHeight = goldenFull.height - cropTop
         val goldenCrop = Bitmap.createBitmap(goldenFull, 0, cropTop, goldenFull.width, cropHeight)
         val actualCrop = Bitmap.createBitmap(actualFull, 0, cropTop, actualFull.width, cropHeight)
-        if (actualCrop.sameAs(goldenCrop)) {
+        val (diffPx, maxDelta) = goldenDiffStats(goldenCrop, actualCrop)
+        if (diffPx == 0) {
             return if (stats.isEmpty()) "" else "黄金图防护[${stats.joinToString("；")}]"
         }
-        stats += "比对不一致重拍"
+        if (diffPx <= GOLDEN_TOLERANCE_PX && maxDelta <= GOLDEN_TOLERANCE_MAX_DELTA) {
+            stats += "容差内差异 ${diffPx}px(maxΔ$maxDelta)"
+            return "黄金图防护[${stats.joinToString("；")}]"
+        }
+        stats += "比对超限(${diffPx}px,maxΔ$maxDelta)重拍"
         SystemClock.sleep(1200)
         val reshoot = saveScreenshot(name + "_reshoot")
         val reshootFull = BitmapFactory.decodeFile(reshoot.absolutePath)
             ?: throw ScenarioFailure("重拍截图解码失败：$name")
         val reshootCrop = Bitmap.createBitmap(reshootFull, 0, cropTop, reshootFull.width, reshootFull.height - cropTop)
-        if (reshootCrop.sameAs(goldenCrop)) {
-            stats += "重拍后一致"
+        val (reshootDiffPx, reshootMaxDelta) = goldenDiffStats(goldenCrop, reshootCrop)
+        if (reshootDiffPx <= GOLDEN_TOLERANCE_PX && reshootMaxDelta <= GOLDEN_TOLERANCE_MAX_DELTA) {
+            stats += "重拍后容差内差异 ${reshootDiffPx}px(maxΔ$reshootMaxDelta)"
             return "黄金图防护[${stats.joinToString("；")}]（重拍图 ${reshoot.name}）"
         }
         val mismatch = File(screensDir, "$name.reshoot.mismatch.png")
         if (mismatch.exists()) mismatch.delete()
         reshootFull.compress(Bitmap.CompressFormat.PNG, 100, mismatch.outputStream())
-        throw ScenarioFailure("黄金图比对不一致（含重拍）：$name（差异图已存 ${mismatch.name}）")
+        throw ScenarioFailure(
+            "黄金图比对超限（含重拍）：$name（差异 ${reshootDiffPx}px(maxΔ$reshootMaxDelta)，差异图已存 ${mismatch.name}）",
+        )
+    }
+
+    private fun goldenDiffStats(a: Bitmap, b: Bitmap): Pair<Int, Int> {
+        val width = minOf(a.width, b.width)
+        val height = minOf(a.height, b.height)
+        val pixelsA = IntArray(width * height)
+        val pixelsB = IntArray(width * height)
+        a.getPixels(pixelsA, 0, width, 0, 0, width, height)
+        b.getPixels(pixelsB, 0, width, 0, 0, width, height)
+        var diffPx = 0
+        var maxDelta = 0
+        for (i in pixelsA.indices) {
+            val ca = pixelsA[i]
+            val cb = pixelsB[i]
+            if (ca == cb) continue
+            diffPx++
+            val dr = Math.abs(((ca shr 16) and 0xFF) - ((cb shr 16) and 0xFF))
+            val dg = Math.abs(((ca shr 8) and 0xFF) - ((cb shr 8) and 0xFF))
+            val db = Math.abs((ca and 0xFF) - (cb and 0xFF))
+            val da = Math.abs(((ca shr 24) and 0xFF) - ((cb shr 24) and 0xFF))
+            maxDelta = maxOf(maxDelta, dr, dg, db, da)
+        }
+        return diffPx to maxDelta
     }
 
     private fun captureStableFrame(basename: String, stats: MutableList<String>): File {

@@ -76,6 +76,7 @@ class InstrumentedScenarioSuite {
     fun s01_keyboard_show() = runScenario("s01_keyboard_show") { h ->
         h.openTypingPage()
         h.clearField()
+        if (h.imeShown()) h.hideKeyboardViaBack()
         h.logcatClear()
         h.showKeyboard()
         check(h.imeShown()) { "mInputShown 应为 true" }
