@@ -5,6 +5,7 @@
 # 官网下载直链指向 releases/latest/download/...，若与 Release 并行触发，官网可能先挂出新版本直链
 # 而 APK 尚未发布（或 latest 仍指向旧版）；改为 Release 成功后再触发，Release 失败则官网不更新。
 # 不再响应 push tag；非发版的官网内容修正：手动 dispatch 一次即可部署。
+# 构建检出默认分支最新提交（站点数据修正可能晚于发版 tag），版本由下方门禁按 Release tag 校验。
 # 版本门禁（T121）：构建前校验 site/data/home/zh.yaml 下载直链资产文件名与首屏 eyebrow 版本号均与版本一致
 # （Release 成功触发取 Release run 的 head_branch（即 tag）版本，手动 dispatch 取 app/build.gradle.kts versionName），
 # 不一致即失败显红、不部署；构建后再校验产物 index.html 含期望直链与首屏版本号，防源头字符串未渲染进产物。
@@ -52,8 +53,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # workflow_run 默认按默认分支头部检出，须显式检出 Release 对应的 tag 提交
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          # 始终检出默认分支最新提交：站点数据修正可能晚于发版 tag（如 v0.3.0 的直链/eyebrow 补修），
+          # 版本是否匹配由下方门禁按 Release tag 版本校验
 
       - name: 门禁：官网下载直链与包版本一致
         run: |
