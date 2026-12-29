@@ -10,9 +10,9 @@ __VER_CUR__ / __VER_NEWER__ 按启动参数 --current-version / --newer-version 
 
 用法：
   python3 tools/mock/github-releases/serve_mock.py \
-      --current-version 0.2.0 --newer-version 0.3.0            # 默认 127.0.0.1:8000，模拟器经 10.0.2.2 访问
+      --current-version 0.3.1 --newer-version 0.4.0            # 默认 127.0.0.1:8000，模拟器经 10.0.2.2 访问
   python3 tools/mock/github-releases/serve_mock.py \
-      --current-version 0.2.0 --newer-version 0.3.0 --bind 0.0.0.0   # 真机批次：电视访问 Mac 局域网 IP
+      --current-version 0.3.1 --newer-version 0.4.0 --bind 0.0.0.0   # 真机批次：电视访问 Mac 局域网 IP
   可选 --port <P>（默认 8000）。两版本参数必传；newer 须数值真大于 current，
   对应递增包 versionCode 必须真递增（口径见同目录 README.md）。
 
@@ -115,7 +115,7 @@ def main():
     parser.add_argument("--bind", default="127.0.0.1",
                         help="监听地址；模拟器走默认 127.0.0.1，真机批次用 0.0.0.0")
     parser.add_argument("--current-version", required=True,
-                        help="当前基线版本（裸版本号，如 0.2.0）：__VER_CUR__ 改写值，tag 派生为 v<版本>")
+                        help="当前基线版本（裸版本号，如 0.3.1）：__VER_CUR__ 改写值，tag 派生为 v<版本>")
     parser.add_argument("--newer-version", required=True,
                         help="新版版本（须真大于当前版本）：__VER_NEWER__ 改写值；对应递增包 versionCode 必须真递增")
     ARGS = parser.parse_args()

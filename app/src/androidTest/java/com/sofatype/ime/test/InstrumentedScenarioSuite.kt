@@ -369,7 +369,7 @@ class InstrumentedScenarioSuite {
         val note = h.assertGolden("s11_settings_page", 94)
         h.settingsButton("btn_check_update").click()
         check(h.waitStatusTextContains("发现新版本", 20_000)) { "应发现新版（实际：${h.statusText()}）" }
-        check(h.statusText()!!.contains("v0.3.0")) { "新版 tag 应为 v0.3.0（实际：${h.statusText()}）" }
+        check(h.statusText()!!.contains("v0.4.0")) { "新版 tag 应为 v0.4.0（实际：${h.statusText()}）" }
         h.saveScreenshot("s11_found_newer")
         h.device.pressBack()
         SystemClock.sleep(700)
@@ -384,7 +384,7 @@ class InstrumentedScenarioSuite {
         SystemClock.sleep(700)
         h.device.pressBack()
         SystemClock.sleep(800)
-        "PASS" to ("serve_mock 桩：发现 v0.3.0 + 同版本已是最新" + if (note.isEmpty()) "" else "；$note")
+        "PASS" to ("serve_mock 桩：发现 v0.4.0 + 同版本已是最新" + if (note.isEmpty()) "" else "；$note")
     }
 
 }

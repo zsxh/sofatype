@@ -22,12 +22,13 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 - 含候选栏的黄金图录制与比对前，热词池必须先置为已知确定态（`pool-seed` 阶段，见「池态固定」节）；
   否则候选栏内容随豆瓣拉取的影视热词池动态变化，同一输入的候选像素跨轮漂移。
 - `--device emulator`（默认）：宿主全托管。`--stage full` 一条命令完成冷启、装机、双轮执行、报告与收尾。
+- `boot` 固定走 headless 冷启；需要观察画面时手工 `nix run .#tv-emulator` 启动，再按 `install` → `pool-seed` → `ime-check` → `rounds --assume-ready`（或 `instrument`）分步执行。
 - `--device mitv4`：仅装机类环节自动化（plan / preflight / install）；场景执行不纳入本工具，见「限制」节。
 - adb home 走通用机制（`ANDROID_USER_HOME` / 调用方 `HOME`），工具不注入、不设专用变量；需要钥匙分向的环境用通用变量自行声明。见「环境变量」节。
 
 **环境要求**
 
-- 仓库根执行；adb 走系统 PATH；`boot` 阶段经 `nix run .#tv-emulator` 启动模拟器。
+- 仓库根执行；adb 走系统 PATH；`boot` 阶段经 `nix run .#tv-emulator-headless` 启动模拟器（固定 `-no-window -no-snapshot -no-metrics` 冷启）。
 - 前置构建两包（命令见 [DEVELOP.md](../../DEVELOP.md)「本地构建」）：`sofatype-debug.apk` 与 `sofatype-debug-androidTest.apk`。
 - `full` / `rounds` 要求本机无在线模拟器实例；活实例不可跨回合依赖，有则先 `teardown`。
 
@@ -41,7 +42,7 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 | Gradle 缓存 | `GRADLE_USER_HOME` | `nix develop` 构建链透传 |
 | 缓存目录 | `XDG_CACHE_HOME` | `nix develop` 构建链透传 |
 
-`boot` 阶段按上述通用变量解析 AVD 快照路径做真冷启；均未声明时跳过快照清理并在日志明示。
+`boot` 阶段的 headless 入口固定 `-no-snapshot`，不读不写 AVD 快照；adb home 仍按上述通用变量声明。
 
 **选项**
 
@@ -60,7 +61,7 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 | stage | 设备 | 行为 |
 | --- | --- | --- |
 | `full`（默认） | 模拟器 | boot → install → pool-seed → ime-check → 双轮编排 → 报告 → teardown，全程托管 |
-| `boot` | 模拟器 | 删 default_boot 快照（保 userdata）→ 冷启 → 60 秒就绪判据 → `/proc/uptime` 秒级冷启核验 |
+| `boot` | 模拟器 | `nix run .#tv-emulator-headless` 冷启（`-no-window -no-snapshot -no-metrics`）→ 60 秒 device 就绪判据 → `/proc/uptime` 秒级冷启核验 → `sys.boot_completed=1` |
 | `install` | 两者 | 装两包 + `am start` 解 stopped 态；mitv4 走 push + `pm install` + 许可弹窗代点 |
 | `pool-seed` | 模拟器 | 池态固定：`pm clear` → 预置池文件与时间戳 → 回读字节核对（见「池态固定」节） |
 | `ime-check` | 两者 | `ime set` 本 IME + `default_input_method` 核对 |
@@ -92,7 +93,7 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 | `s08_back_exit_gate` | 设置页 BACK 二次退出（2 秒窗） |
 | `s09_hidden_key_passthrough` | 隐藏态键码透传宿主 |
 | `s10_remote_pairing` | 远程配对（phone_driver 模拟手机端配合） |
-| `s11_update_check_mock` | 检查更新（serve_mock 桩：发现新版 v0.3.0 + 已是最新） |
+| `s11_update_check_mock` | 检查更新（serve_mock 桩：发现新版 v0.4.0 + 已是最新） |
 
 真实豆瓣接口核验已迁至纯宿主 JVM 任务 `:app:doubanRealTest`（默认单测不含，需显式运行；见 [DEVELOP.md](../../DEVELOP.md)「单元测试」节）。
 

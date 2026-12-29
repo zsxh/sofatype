@@ -2,8 +2,8 @@
 """集成测试 · 宿主薄 wrapper（python3 + adb；模拟器全轮编排 + 真机专有环节逻辑）。
 
 阶段（--stage，可单步可 full）：
-  boot          冷启模拟器（删 default_boot 快照保 userdata → nix run .#tv-emulator → 60 秒就绪判据
-                → /proc/uptime 秒级冷启核验）
+  boot          冷启模拟器（nix run .#tv-emulator-headless：-no-window -no-snapshot -no-metrics
+                → 60 秒 device 就绪 → /proc/uptime 秒级冷启核验 → sys.boot_completed=1）
   install       装 app-debug + androidTest 两包（emulator 直装；mitv4 走 push + pm install + 安装许可代点）
   pool-seed     池态固定（T116）：pm clear → 预置 files/hotword-movie-pool.txt（固定词集，
                 app/src/androidTest/assets/pool-seed/）+ files/hotword-movie-state.txt
@@ -70,32 +70,19 @@ SCENARIO_MAP = {
     "s08_back_exit_gate": "设置页 BACK 二次退出（2 秒窗）",
     "s09_hidden_key_passthrough": "隐藏态键码透传宿主",
     "s10_remote_pairing": "远程配对（phone_driver 模拟手机端，host 配合）",
-    "s11_update_check_mock": "检查更新（serve_mock 桩：发现新版 v0.3.0 + 已是最新）",
+    "s11_update_check_mock": "检查更新（serve_mock 桩：发现新版 v0.4.0 + 已是最新）",
 }
 
 MITV4_PREFLIGHT_ITEMS = [
     ("default_input_method", "settings get secure default_input_method", "com.sofatype.ime/.SofatypeImeService"),
     ("install_non_market_apps(global)", "settings get global install_non_market_apps", "1"),
     ("cpu abilist（纯 dex 可装）", "getprop ro.product.cpu.abilist", "armeabi-v7a 段存在即可（装前 unzip -l 复核无 lib/）"),
-    ("已装版本", "dumpsys package com.sofatype.ime | grep versionName", "0.2.0"),
+    ("已装版本", "dumpsys package com.sofatype.ime | grep versionName", "0.3.1"),
 ]
 
 
 def log(msg):
     print("[runner %s] %s" % (time.strftime("%H:%M:%S"), msg), flush=True)
-
-
-def avd_snapshots_dir():
-    base = os.environ.get("ANDROID_AVD_HOME")
-    if not base:
-        user_home = os.environ.get("ANDROID_USER_HOME")
-        if user_home:
-            base = os.path.join(user_home, "avd")
-        elif os.environ.get("HOME"):
-            base = os.path.join(os.environ["HOME"], ".android", "avd")
-    if not base:
-        return None
-    return os.path.join(base, "sofatype-tv.avd", "snapshots", "default_boot")
 
 
 def run(cmd, timeout=300, env_extra=None, check=True):
@@ -170,16 +157,8 @@ def stage_boot(device):
     if device != "emulator":
         raise RuntimeError("boot 仅支持模拟器")
     ensure_no_emulator()
-    snapshots = avd_snapshots_dir()
-    if snapshots and os.path.isdir(snapshots):
-        shutil.rmtree(snapshots)
-        log("已删 default_boot 快照（保留 userdata）→ 本次为真冷启")
-    elif not snapshots:
-        log("AVD 目录未定（未声明 ANDROID_AVD_HOME / ANDROID_USER_HOME / HOME），跳过快照清理")
-    else:
-        log("无 default_boot 快照，冷启成立")
     boot_log = os.path.join(SHOTS, "logs", "emulator-boot.log")
-    spawn_bg(["nix", "run", ".#tv-emulator"], boot_log)
+    spawn_bg(["nix", "run", ".#tv-emulator-headless"], boot_log)
     serial = device_serial(device)
     deadline = time.time() + 60
     ready = False
@@ -205,6 +184,17 @@ def stage_boot(device):
     log("/proc/uptime = %s（%.0f 秒）" % (uptime, seconds))
     if seconds > 300:
         raise RuntimeError("非冷启（uptime %.0f 秒）＝快照恢复；处置见仓库本地开发指引「模拟器」节" % seconds)
+    boot_deadline = time.time() + 180
+    booted = False
+    while time.time() < boot_deadline:
+        proc = run(["adb", "shell", "getprop", "sys.boot_completed"], check=False, timeout=30)
+        if proc.stdout.strip() == "1":
+            booted = True
+            break
+        time.sleep(2)
+    if not booted:
+        raise RuntimeError("180 秒内系统未完成启动（sys.boot_completed 非 1），看 %s" % boot_log)
+    log("系统启动完成（sys.boot_completed=1）")
     time.sleep(5)
 
 
@@ -414,7 +404,7 @@ class SideServices(object):
             raise RuntimeError("8000 端口未清场，先人工核查残留进程")
         self.mock = spawn_bg(
             ["python3", "tools/mock/github-releases/serve_mock.py",
-             "--current-version", "0.2.0", "--newer-version", "0.3.0"],
+             "--current-version", "0.3.1", "--newer-version", "0.4.0"],
             os.path.join(SHOTS, "logs", "serve_mock.log"))
         if not wait_port_listen(8000, 30):
             raise RuntimeError("serve_mock 未监听 8000")
