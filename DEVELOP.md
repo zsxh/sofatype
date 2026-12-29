@@ -20,7 +20,7 @@
 | `./gradlew testDebugUnitTest` | app 单测（含 Paparazzi 键盘视觉回归，见「测试」节） |
 | `./gradlew :pinyin:test` | 拼音引擎单测（纯 JVM 模块，不在 `testDebugUnitTest` 内，需单独跑） |
 | `./gradlew --rerun-tasks :pinyin:jmh` | JMH 结果 `pinyin/build/reports/jmh/results.json` |
-| `./gradlew assembleRelease` | `app/build/outputs/apk/release/sofatype-release-unsigned.apk`（无 signingConfig，未签名口径） |
+| `./gradlew assembleRelease` | 齐备发布签名环境变量（`SOFATYPE_RELEASE_STORE_FILE` / `_STORE_PASSWORD` / `_KEY_ALIAS` / `_KEY_PASSWORD`）时产 `app/build/outputs/apk/release/sofatype-release.apk`；缺省为未签名 `sofatype-release-unsigned.apk`（T105） |
 
 一条全量：`./gradlew assembleDebug testDebugUnitTest assembleRelease`。
 
@@ -28,7 +28,7 @@
 
 - 复测统一加 `--rerun-tasks`：不带时已跑过的任务 UP-TO-DATE 跳过，呈假绿。
 - 通过判据：任务全部 executed + `app/build/test-results/` 下 JUnit XML 时间戳为本轮产物。
-- release 为未签名产物；真机升级安装涉及签名兼容处理，按设备档案与设备所有者现场指引执行（见 [docs/devices/](docs/devices/)）。
+- release 未注入发布签名环境变量时为未签名产物；真机升级安装涉及签名兼容处理，按设备档案与设备所有者现场指引执行（见 [docs/devices/](docs/devices/)）。
 
 **词库与热词（构建期内置）**：
 
@@ -39,20 +39,24 @@
 
 ## GitHub CI 与发布
 
-workflow 在 `.github/workflows/`（T100）。CI 构建环境与本地 flake 不同源：CI 用 ubuntu runner 预装 Android SDK + Zulu 17（与 flake 的 JDK 发行版对齐），wrapper 与依赖版本由本仓库钉死；本地开发仍一律走 `nix develop`，两条通道不要混。
+workflow 在 `.github/workflows/`（T100，现共 5 个）。CI 构建环境与本地 flake 不同源：CI 用 ubuntu runner 预装 Android SDK + Zulu 17（与 flake 的 JDK 发行版对齐），wrapper 与依赖版本由本仓库钉死；本地开发仍一律走 `nix develop`，两条通道不要混。
 
 | workflow | 触发 | 干什么 |
 | --- | --- | --- |
-| `ci.yml` | push / PR 到 `main`，或手动 dispatch | `assembleDebug` + `testDebugUnitTest` + `:pinyin:test` + `assembleRelease`（不含视觉回归与模拟器测试） |
-| `release.yml` | push `v*` tag | 门禁（tag = versionName）→ 抽取 CHANGELOG 版本节 → `assembleRelease` → 直发 GitHub Release，附件 `sofatype-<版本>.apk`（T105 后已无 `-unsigned` 命名） |
-| `pages.yml` | push `v*` tag（随发版），或手动 dispatch | 构建官网（Hugo + OINK，源码在 `site/`）并发布到 GitHub Pages：https://zsxh.github.io/sofatype/（与 Release 同刻上线；非发版的内容修正走手动 dispatch） |
+| `ci.yml` | push / PR 到 `main`（纯文档与 Pages 路径忽略），或手动 dispatch | `assembleDebug` + `testDebugUnitTest` + `:pinyin:test` + `assembleRelease` + `:app:lintDebug` + detekt 双模块（T106；不含 Paparazzi 视觉回归与模拟器测试） |
+| `instrumented-smoke.yml` | push / PR 到 `main`（同 paths-ignore），或手动 dispatch | 模拟器 instrumented 冒烟 6 场景（T119；固定池前置零豆瓣外联；不阻塞 PR） |
+| `douban-hotword.yml` | push `v*` tag | 豆瓣热词真实拉取验证 s12（T119；失败显红、三重留痕） |
+| `release.yml` | push `v*` tag | 门禁（tag = versionName）→ 抽取 CHANGELOG 版本节 → `assembleRelease`（发布签名）→ 直发 GitHub Release，附件 `sofatype-<版本>.apk`（T105 起无 `-unsigned` 命名） |
+| `pages.yml` | `release.yml` 成功完成后自动（`workflow_run`），或手动 dispatch | 版本门禁（`site/data/home/zh.yaml` 下载直链与首屏 eyebrow 须等于期望版本）→ 构建官网（Hugo + OINK，源码在 `site/`）并复核构建产物 → 发布到 GitHub Pages：https://zsxh.github.io/sofatype/；Release 失败则官网不更新 |
+
+补充：`ci.yml` 与 `instrumented-smoke.yml` 的 push / pull_request 触发带 paths-ignore（`**/*.md`、`docs/**`、`designs/**`、`site/**`、`.github/workflows/pages.yml`，只改这些路径不触发）。`pages.yml` 并发组 `github-pages` 且新 run 取消旧 run；构建检出默认分支最新站点内容，版本门禁按 Release 的 tag 版本校验；非发版的内容修正走手动 dispatch。
 
 发版流程（版本号随发布批次人工递增，决策 19）：
 
 1. 递增 `app/build.gradle.kts` 的 `versionName` / `versionCode`；
 2. 把 `CHANGELOG.md`「未发布」节改名为版本号 + 日期（Release workflow 从这里抽取发布正文，找不到该节会失败）；
-3. 同步官网 `site/data/home/zh.yaml`：下载直链资产名（`sofatype-<版本>.apk`）与 eyebrow 版本号（`v<版本>`）改成新版本号（gh-proxy 加速前缀不变），随发版提交一起推送；
-4. 提交后打 tag 推送：`git tag v<版本> && git push origin v<版本>`；Release 直发（无草稿环节），同时 `pages.yml` 与 Release 同刻重建官网。
+3. 同步官网 `site/data/home/zh.yaml`：下载直链资产名（`sofatype-<版本>.apk`）与 eyebrow 版本号（`v<版本>`）改成新版本号（gh-proxy 加速前缀不变），随发版提交一起推送；漏同步会被 `pages.yml` 版本门禁拦下，官网不更新；
+4. 提交后打 tag 推送：`git tag v<版本> && git push origin v<版本>`。Release 直发（无草稿环节）；成功后 `pages.yml` 自动触发并部署官网；`douban-hotword.yml` 同时由 tag 触发。
 
 workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖缓存与 wrapper 校验由 `gradle/actions/setup-gradle`（basic provider）承担。
 
@@ -82,11 +86,9 @@ workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖
 
   Puppeteer 用 `puppeteer.connect({ browserWSEndpoint: 'ws://127.0.0.1:9222' })`，Playwright 用 `chromium.connectOverCDP`。调试完退出实例、删临时目录，不留监听端口。
 
-- **检查更新 mock 源**：手动走查更新链路用 `tools/mock/github-releases/serve_mock.py`（版本值参数注入，JSON 零硬编码，经 debug 注入通道使用），用法见 [tools/mock/github-releases/README.md](tools/mock/github-releases/README.md)。release/默认构建直连真实 GitHub Releases latest（T102）。
+- **检查更新 mock 源**：手动走查更新链路用 `tools/mock/github-releases/serve_mock.py`（版本值参数注入，JSON 零硬编码，经 debug 注入通道使用），用法见 [tools/mock/github-releases/README.md](tools/mock/github-releases/README.md)。默认构建直连真实 GitHub Releases（Atom 源，T103，无 API 限额）。
 
 - **真机**：装机、地址、无线链路纪律、已踩坑一律先读 [docs/devices/](docs/devices/) 设备档案（一机一档）；集成 / 性能工具的真机段内置硬性确认门控（须设备所有者逐次确认），见两份 tools README。
-
-- **代码接入点**：模块职责与入口速查见 [docs/HANDOFF.md](docs/HANDOFF.md)「代码接入速查」节（IME 服务 / 设置页 / 跨屏输入 / 测试基建）。
 
 ## 测试
 
@@ -103,7 +105,7 @@ workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖
 | 层 | 测什么 | 设备 | 入口 |
 | --- | --- | --- | --- |
 | 单元测试 | app JVM 单测、拼音引擎单测、Paparazzi 键盘视觉回归 | 不需要 | `./gradlew` |
-| 集成测试 | 键盘与跨屏输入全链路场景（含黄金图逐像素比对） | 模拟器或真机 | `tools/integration/integration_runner.py` |
+| 集成测试 | 键盘与跨屏输入全链路场景（含黄金图容差比对） | 模拟器或真机 | `tools/integration/integration_runner.py` |
 | 引擎基准 | 拼音引擎算法耗时（JMH，宿主侧） | 不需要 | `./gradlew :pinyin:jmh` |
 | 埋点性能回归 | 键帽反馈 / 候选刷新 / 远程上屏三段耗时达标与劣化 | 模拟器（仅逻辑回归）或真机（性能结论） | `tools/perf/` |
 
@@ -128,7 +130,7 @@ workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖
 
 ### 集成测试（模拟器或真机）
 
-**测什么**：`InstrumentedScenarioSuite` 共 11 个场景——键盘显示 / 收起（黄金图逐像素）、组合与候选上屏、中英与大小写切换、符号键盘全半角、删除节奏、设置页 BACK 二次退出、隐藏态键码透传宿主、手机扫码远程配对全链路、检查更新（本地 mock 源）。黄金图按设备分目录：模拟器 `emulator-api34`、真机 `mitv4-api23`；首轮自动记录实机基线，次轮起真实比对。
+**测什么**：`InstrumentedScenarioSuite` 共 12 个场景——键盘显示 / 收起（黄金图容差比对：500px / maxΔ16）、组合与候选上屏、中英与大小写切换、符号键盘全半角、删除节奏、设置页 BACK 二次退出、隐藏态键码透传宿主、手机扫码远程配对全链路、检查更新（本地 mock 源）、s12 豆瓣热词真实拉取（定向专用，仅 `douban-hotword.yml` 或显式 `--scenarios` 触发；常规集成编排跑其余 11 个）。黄金图按设备分目录：模拟器 `emulator-api34`、真机 `mitv4-api23`；首轮自动记录实机基线，次轮起真实比对。CI 另由 `instrumented-smoke.yml` 跑 6 场景冒烟（T119）。
 
 #### 模拟器（一键全跑）
 
@@ -254,7 +256,7 @@ python3 tools/perf/perf_report.py --samples reports/perf/perf-samples.logcat \
 | 文档 | 内容 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 协作规范与红线（动手前必读；变更走 issue 制） |
-| [docs/HANDOFF.md](docs/HANDOFF.md) | 关键决策 / 坑清单 / 当前状态 / 代码接入速查 |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | 关键决策 / 坑清单 / 当前状态 / 待办 |
 | [docs/DICTS.md](docs/DICTS.md) | 词库档案（清单 / 体量 / 更新方式 / 构建选择） |
 | [tools/integration/README.md](tools/integration/README.md) | 集成测试工具 man page（选项 / 阶段 / 退出状态 / 限制） |
 | [tools/perf/README.md](tools/perf/README.md) | 性能回归工具 man page（子命令 / 判定口径 / 数据格式） |
