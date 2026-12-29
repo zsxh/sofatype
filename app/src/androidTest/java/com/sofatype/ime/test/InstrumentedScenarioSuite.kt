@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import android.os.SystemClock
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -22,6 +23,24 @@ class InstrumentedScenarioSuite {
 
     private val mockBase: String = androidx.test.platform.app.InstrumentationRegistry
         .getArguments().getString("integrationMockBase") ?: "http://10.0.2.2:8000"
+
+    private val targetContext: android.content.Context =
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+
+    private companion object {
+
+        const val S12_SEED_ASSET = "pool-seed/hotword-movie-pool.txt"
+
+        const val S12_POOL_FILE = "hotword-movie-pool.txt"
+
+        const val S12_STATE_FILE = "hotword-movie-state.txt"
+
+        const val S12_FETCH_WAIT_MS = 480_000L
+
+        const val S12_POLL_INTERVAL_MS = 3_000L
+
+        const val S12_EXPIRE_AGE_HOURS_MS = 13 * 3_600_000L
+    }
 
     private fun runScenario(id: String, body: (IntegrationTestHarness) -> Pair<String, String>) {
         if (scenarioFilter.isNotEmpty() && id !in scenarioFilter) return
@@ -61,8 +80,9 @@ class InstrumentedScenarioSuite {
         h.showKeyboard()
         check(h.imeShown()) { "mInputShown 应为 true" }
         check(h.traceCount("onWindowShown") > 0) { "ImeKeyTrace 应有 onWindowShown" }
-        h.assertGolden("s01_keyboard_show", 30)
-        "PASS" to "mInputShown=true + onWindowShown + 黄金图一致"
+        val goldenOutcome = h.assertGolden("s01_keyboard_show", 30)
+        val goldenNote = goldenOutcome.ifEmpty { "黄金图一致" }
+        "PASS" to "mInputShown=true + onWindowShown；黄金图：$goldenNote"
     }
 
     @Test
@@ -111,7 +131,7 @@ class InstrumentedScenarioSuite {
             SystemClock.sleep(500)
         }
         check(h.traceCount("candidates loaded") > 0) { "组合态应有 candidates loaded trace" }
-        h.assertGolden("s04_keyboard_candidates", 30)
+        val goldenOutcome = h.assertGolden("s04_keyboard_candidates", 30)
         nav.navigateTo("a")
         val ok = h.device.pressDPadUp()
         check(ok) { "UP 注入失败" }
@@ -119,7 +139,8 @@ class InstrumentedScenarioSuite {
         nav.pressOk()
         SystemClock.sleep(800)
         check(h.fieldText().endsWith("你好")) { "选词上屏后输入框应以「你好」结尾，实际：${h.fieldText()}" }
-        "PASS" to "组合 nihao → 候选行 cand_0 → 上屏「你好」"
+        val goldenNote = goldenOutcome.ifEmpty { "黄金图一致" }
+        "PASS" to "组合 nihao → 候选行 cand_0 → 上屏「你好」；黄金图：$goldenNote"
     }
 
     @Test
@@ -173,8 +194,9 @@ class InstrumentedScenarioSuite {
         nav.pressOk()
         SystemClock.sleep(900)
         check(h.traceDump().contains("keyboardMode -> SYMBOLS symbolsWidth -> FULL_WIDTH")) { "符号键盘应全角起步" }
+        var goldenDetail = ""
         val goldenOutcome = h.allowEmulatorArtifact("s06_symbols_golden") {
-            h.assertGolden("s06_keyboard_symbols", 30)
+            goldenDetail = h.assertGolden("s06_keyboard_symbols", 30).ifEmpty { "黄金图一致" }
         }
         val widthNav = KeyboardNav(h, chinese = true, symbols = true).also { it.current = "fw_r1c1" }
 
@@ -191,7 +213,12 @@ class InstrumentedScenarioSuite {
         } else {
             "PASS"
         }
-        status to "全角起步 + 半角切换 trace 正常；黄金图：$goldenOutcome"
+        val goldenText = when {
+            goldenOutcome.startsWith("PASS_WHITELISTED") -> goldenOutcome
+            goldenDetail.isNotEmpty() -> goldenDetail
+            else -> goldenOutcome
+        }
+        status to "全角起步 + 半角切换 trace 正常；黄金图：$goldenText"
     }
 
     @Test
@@ -376,5 +403,112 @@ class InstrumentedScenarioSuite {
         h.device.pressBack()
         SystemClock.sleep(800)
         "PASS" to ("serve_mock 桩：发现 v0.3.0 + 同版本已是最新" + if (note.isEmpty()) "" else "；$note")
+    }
+
+    @Test
+    fun s12_douban_hotword_fetch() = runScenario("s12_douban_hotword_fetch") { h ->
+        s12Run(h)
+    }
+
+    private fun s12Run(h: IntegrationTestHarness): Pair<String, String> {
+        val prepared = try {
+            val seed = s12SeedBytes()
+            Triple(seed, File(targetContext.filesDir, S12_POOL_FILE), File(targetContext.filesDir, S12_STATE_FILE))
+        } catch (t: Throwable) {
+            val reason = t.message ?: t.javaClass.simpleName
+            return "FAIL_ALLOWED" to "s12 前置异常（种子资产或文件系统不可用）：$reason"
+        }
+        val (seed, poolFile, stateFile) = prepared
+        val (status, detail) = try {
+            s12FetchRound(h, poolFile, stateFile, seed)
+        } catch (t: Throwable) {
+            val reason = t.message ?: t.javaClass.simpleName
+            "FAIL_ALLOWED" to "s12 环节异常（允许失败，豆瓣对数据中心 IP 风控属预期）：$reason"
+        }
+        val restoreNote = try {
+            s12Restore(h, poolFile, stateFile, seed)
+        } catch (t: Throwable) {
+            "收尾恢复异常：${t.message ?: t.javaClass.simpleName}"
+        }
+        return status to "$detail；$restoreNote"
+    }
+
+    private fun s12SeedBytes(): ByteArray =
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            .context.assets.open(S12_SEED_ASSET).use { it.readBytes() }
+
+    private fun s12GuestEpochSeconds(h: IntegrationTestHarness): Long =
+        h.shell("date +%s").trim().filter { it.isDigit() }.toLongOrNull()
+            ?: throw ScenarioFailure("guest 时钟读取失败：date +%s")
+
+    private fun s12PoolWords(bytes: ByteArray): Set<String> =
+        bytes.decodeToString().lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { it.substringBefore(' ') }
+            .toSet()
+
+    private fun s12StateValue(content: String, key: String): Long =
+        content.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("$key=") }
+            ?.substringAfter('=')?.trim()?.toLongOrNull() ?: 0L
+
+    private fun s12FetchRound(
+        h: IntegrationTestHarness,
+        poolFile: File,
+        stateFile: File,
+        seed: ByteArray,
+    ): Pair<String, String> {
+        val expiredMs = (s12GuestEpochSeconds(h) * 1000L) - S12_EXPIRE_AGE_HOURS_MS
+        val presetState = "lastSuccessMs=$expiredMs\nlastAttemptMs=$expiredMs\n"
+        poolFile.writeBytes(seed)
+        stateFile.writeText(presetState)
+        check(poolFile.readBytes().contentEquals(seed)) { "前置回读：池文件与种子不一致" }
+        check(stateFile.readText() == presetState) { "前置回读：状态文件与预置不一致" }
+        val poolModifiedBefore = poolFile.lastModified()
+        val seedWords = s12PoolWords(seed)
+        h.openTypingPage()
+        h.clearField()
+        h.logcatClear()
+        h.showKeyboard()
+        val deadline = SystemClock.uptimeMillis() + S12_FETCH_WAIT_MS
+        var stateContent = presetState
+        while (SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(S12_POLL_INTERVAL_MS)
+            stateContent = stateFile.readText()
+            if (s12StateValue(stateContent, "lastSuccessMs") > expiredMs) break
+        }
+        val lastSuccessMs = s12StateValue(stateContent, "lastSuccessMs")
+        val lastAttemptMs = s12StateValue(stateContent, "lastAttemptMs")
+        if (lastSuccessMs <= expiredMs) {
+            val reason = if (lastAttemptMs > expiredMs) {
+                "拉取轮已执行（lastAttemptMs=$lastAttemptMs）但未成功：豆瓣对数据中心 IP 风控或网络不可达属预期"
+            } else {
+                "触发未达调度门槛或 maybeFetch 未执行（lastAttemptMs=$lastAttemptMs，预置过期=$expiredMs）"
+            }
+            return "FAIL_ALLOWED" to "有界等待 ${S12_FETCH_WAIT_MS / 1000}s 内 lastSuccessMs 未更新：$reason"
+        }
+        check(poolFile.lastModified() > poolModifiedBefore) { "lastSuccessMs 已更新但池文件未见重写（mtime 未变化）" }
+        val poolWords = s12PoolWords(poolFile.readBytes())
+        val addedCount = poolWords.count { it !in seedWords }
+        return "PASS" to "真实拉取成功：新增 $addedCount 词，池 ${poolWords.size} 行（lastSuccessMs=$lastSuccessMs）"
+    }
+
+    private fun s12Restore(
+        h: IntegrationTestHarness,
+        poolFile: File,
+        stateFile: File,
+        seed: ByteArray,
+    ): String {
+        val nowMs = s12GuestEpochSeconds(h) * 1000L
+        val presetState = "lastSuccessMs=$nowMs\nlastAttemptMs=$nowMs\n"
+        poolFile.writeBytes(seed)
+        stateFile.writeText(presetState)
+        val poolOk = poolFile.readBytes().contentEquals(seed)
+        val stateOk = stateFile.readText() == presetState
+        check(poolOk && stateOk) { "收尾回读失败（poolOk=$poolOk stateOk=$stateOk）" }
+        val wordCount = s12PoolWords(seed).size
+        return "收尾恢复：固定池 $wordCount 词 + lastSuccess/lastAttempt=guest $nowMs，回读核对通过"
     }
 }

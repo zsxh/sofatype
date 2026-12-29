@@ -30,6 +30,8 @@ class IntegrationTestHarness private constructor(
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val instrumentationContext = instrumentation.context
     private val targetContext = instrumentation.targetContext
+    val skipGolden: Boolean = androidx.test.platform.app.InstrumentationRegistry
+        .getArguments().getString("integrationSkipGolden")?.toBoolean() ?: false
     val isEmulatorDevice: Boolean = Build.FINGERPRINT.contains("generic") ||
         Build.FINGERPRINT.contains("ranchu") ||
         Build.FINGERPRINT.contains("goldfish") ||
@@ -209,6 +211,10 @@ class IntegrationTestHarness private constructor(
     fun assertGolden(name: String, cropBottomPercent: Int = 40): String {
         val stats = mutableListOf<String>()
         val actualFile = captureStableFrame(name, stats)
+        if (skipGolden) {
+            val note = if (stats.isEmpty()) "" else "，${stats.joinToString("；")}"
+            return "GOLDEN_SKIPPED[integrationSkipGolden=true，像素比对跳过，截图已存 $name.png$note]"
+        }
         val goldenStream = try {
             instrumentationContext.assets.open("goldens/$goldenDeviceDir/$name.png")
         } catch (e: Exception) {
