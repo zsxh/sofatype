@@ -6,7 +6,7 @@ sections:
 
 hero:
   align: center
-  eyebrow: v0.2.6 · Android TV 输入法 · 开源
+  eyebrow: v0.3.0 · Android TV 输入法 · 开源
   title_lines:
     - words: [{ text: SofaType }]
     - words: [{ text: 沙发上打字 }]
