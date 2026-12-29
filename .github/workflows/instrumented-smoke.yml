@@ -7,7 +7,11 @@
 # s05_language_case_switch / s08_back_exit_gate / s09_hidden_key_passthrough；
 # 冒烟场景集一律 pool-seed 固定池前置（T116 顺序硬约束：install → pool-seed → ime set），
 # 预置 guest 时钟时间戳挡住豆瓣惰性拉取，冒烟全程零豆瓣外联；
-# CI 不装 nix（T100 口径不变），pool-seed 等效步骤 inline bash 实现。
+# CI 不装 nix（T100 口径不变），pool-seed 等效步骤外置 tools/ci/pool-seed.sh（script: 单行调用）。
+# 执行模型事实（run 52451490868 / 52453017151 两轮日志实证）：android-emulator-runner 对 script:
+# 逐行 /usr/bin/sh -c 执行——多行 shell 构造（for/case/if/反斜杠续行）全部无效、变量不跨行存活；
+# 因此 script: 必须单行调用仓库脚本（bash tools/ci/smoke-runner.sh），复杂逻辑一律写在脚本文件内
+# （bash 单进程整文件执行）。script: 内严禁出现多行 shell 构造。
 name: Instrumented Smoke
 
 on:
@@ -67,73 +71,7 @@ jobs:
           arch: x86
           profile: tv_1080p
           enable-hw-keyboard: false
-          script: |
-            set -euo pipefail
-            mkdir -p t119-results
-            adb install -r -t app/build/outputs/apk/debug/sofatype-debug.apk
-            adb install -r -t app/build/outputs/apk/androidTest/debug/sofatype-debug-androidTest.apk
-            # pool-seed 等效步骤（T116 口径）：pm clear → 预置固定池 + guest 时钟时间戳 → 回读核对
-            adb shell pm clear com.sofatype.ime
-            adb push app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt /data/local/tmp/t119-pool-seed.txt
-            adb shell run-as com.sofatype.ime mkdir -p files
-            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-pool-seed.txt files/hotword-movie-pool.txt
-            GUEST_EPOCH=""
-            for ATTEMPT in 1 2 3 4 5; do
-              GUEST_EPOCH=$(adb shell date +%s | tr -d '[:space:]' || true)
-              case "$GUEST_EPOCH" in
-                ''|*[!0-9]*) GUEST_EPOCH="" ;;
-                *) break ;;
-              esac
-              if [ "$ATTEMPT" -lt 5 ]; then
-                echo "guest 时钟读取第 ${ATTEMPT} 次无效（adbd 不稳定窗口），3 秒后重试" >&2
-                sleep 3
-              fi
-            done
-            case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败（5 次尝试均无效）" >&2; exit 1;; esac
-            printf 'lastSuccessMs=%s\nlastAttemptMs=%s\n' "$((GUEST_EPOCH * 1000))" "$((GUEST_EPOCH * 1000))" > /tmp/t119-state-seed.txt
-            adb push /tmp/t119-state-seed.txt /data/local/tmp/t119-state-seed.txt
-            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-state-seed.txt files/hotword-movie-state.txt
-            adb shell rm -f /data/local/tmp/t119-pool-seed.txt /data/local/tmp/t119-state-seed.txt
-            adb exec-out run-as com.sofatype.ime cat files/hotword-movie-pool.txt > t119-results/pool-back.txt
-            cmp t119-results/pool-back.txt app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt
-            adb exec-out run-as com.sofatype.ime cat files/hotword-movie-state.txt > t119-results/state-back.txt
-            cat t119-results/state-back.txt
-            adb shell ime set com.sofatype.ime/.SofatypeImeService
-            adb shell settings get secure default_input_method
-            TEST_START=$(date +%s)
-            adb shell am instrument -w \
-              -e class com.sofatype.ime.test.InstrumentedScenarioSuite \
-              -e integrationScenarios s02_hide_keycode_back,s03_tap_hide_whitelisted,s04_composition_candidates,s05_language_case_switch,s08_back_exit_gate,s09_hidden_key_passthrough \
-              -e integrationSkipGolden true \
-              com.sofatype.ime.test/androidx.test.runner.AndroidJUnitRunner | tee t119-results/instrument.log
-            echo "SMOKE_TEST_SEC=$(( $(date +%s) - TEST_START ))" >> "$GITHUB_ENV"
-            # 拉取 results.tsv 与截图（harness 落在 app 外置 files/integration）
-            adb pull /sdcard/Android/data/com.sofatype.ime/files/integration t119-results/ \
-              || echo "adb pull 外置目录失败，改走 run-as 兜底" >&2
-            if [ ! -f t119-results/integration/results.tsv ]; then
-              mkdir -p t119-results/integration/screens
-              adb exec-out run-as com.sofatype.ime cat files/integration/results.tsv > t119-results/integration/results.tsv
-              for f in $(adb shell run-as com.sofatype.ime ls files/integration/screens); do
-                adb exec-out run-as com.sofatype.ime cat "files/integration/screens/$f" > "t119-results/integration/screens/$f"
-              done
-            fi
-            test -f t119-results/integration/results.tsv || { echo "::error::results.tsv 拉取失败" >&2; exit 1; }
-            # 判绿：6 场景逐行核对，状态以 PASS 开头（PASS / PASS_WHITELISTED[...]）判绿，任一非 PASS 判失败
-            FAILURES=""
-            for s in s02_hide_keycode_back s03_tap_hide_whitelisted s04_composition_candidates \
-                     s05_language_case_switch s08_back_exit_gate s09_hidden_key_passthrough; do
-              LINE=$(awk -F '\t' -v id="$s" '$1 == id' t119-results/integration/results.tsv | tail -n 1)
-              STATUS=$(printf '%s' "$LINE" | cut -f2)
-              case "$STATUS" in
-                PASS*) : ;;
-                *) FAILURES="$FAILURES $s=${STATUS:-缺行}" ;;
-              esac
-            done
-            if [ -n "$FAILURES" ]; then
-              echo "::error::冒烟未全 PASS：$FAILURES" >&2
-              exit 1
-            fi
-            echo "SMOKE_ALL_PASS=true" >> "$GITHUB_ENV"
+          script: bash tools/ci/smoke-runner.sh
 
       - name: 汇总（分段计时与结果表）
         if: always()

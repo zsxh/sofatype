@@ -6,7 +6,11 @@
 # （results.tsv 状态留痕 + artifact 上传 + job summary）。
 # 链路：装机 → pool-seed 固定池前置（T116 顺序：install → pool-seed → ime set）→ ime set
 # → 定向跑 s12_douban_hotword_fetch（场景内预置过期时间戳 → 键盘拉起触发真实拉取，一轮可达数分钟
-# → 断言 state/池更新 → 收尾恢复固定池）。CI 不装 nix（T100 口径不变），pool-seed 等效步骤 inline bash 实现。
+# → 断言 state/池更新 → 收尾恢复固定池）。CI 不装 nix（T100 口径不变），pool-seed 等效步骤外置 tools/ci/pool-seed.sh（script: 单行调用）。
+# 执行模型事实（run 52451490868 / 52453017151 两轮日志实证）：android-emulator-runner 对 script:
+# 逐行 /usr/bin/sh -c 执行——多行 shell 构造（for/case/if/反斜杠续行）全部无效、变量不跨行存活；
+# 因此 script: 必须单行调用仓库脚本（bash tools/ci/douban-check.sh），复杂逻辑一律写在脚本文件内
+# （bash 单进程整文件执行）。script: 内严禁出现多行 shell 构造。
 name: 豆瓣热词拉取验证（T119，允许失败）
 
 on:
@@ -58,53 +62,7 @@ jobs:
           arch: x86
           profile: tv_1080p
           enable-hw-keyboard: false
-          script: |
-            set -euo pipefail
-            mkdir -p t119-douban
-            adb install -r -t app/build/outputs/apk/debug/sofatype-debug.apk
-            adb install -r -t app/build/outputs/apk/androidTest/debug/sofatype-debug-androidTest.apk
-            # pool-seed 等效步骤（T116 口径）：pm clear → 预置固定池 + guest 时钟时间戳 → 回读核对
-            # s12 场景内自会改写为过期时间戳触发真实拉取；预置值挡住其前 ime set 的惰性拉取
-            adb shell pm clear com.sofatype.ime
-            adb push app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt /data/local/tmp/t119-pool-seed.txt
-            adb shell run-as com.sofatype.ime mkdir -p files
-            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-pool-seed.txt files/hotword-movie-pool.txt
-            GUEST_EPOCH=""
-            for ATTEMPT in 1 2 3 4 5; do
-              GUEST_EPOCH=$(adb shell date +%s | tr -d '[:space:]' || true)
-              case "$GUEST_EPOCH" in
-                ''|*[!0-9]*) GUEST_EPOCH="" ;;
-                *) break ;;
-              esac
-              if [ "$ATTEMPT" -lt 5 ]; then
-                echo "guest 时钟读取第 ${ATTEMPT} 次无效（adbd 不稳定窗口），3 秒后重试" >&2
-                sleep 3
-              fi
-            done
-            case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败（5 次尝试均无效）" >&2; exit 1;; esac
-            printf 'lastSuccessMs=%s\nlastAttemptMs=%s\n' "$((GUEST_EPOCH * 1000))" "$((GUEST_EPOCH * 1000))" > /tmp/t119-state-seed.txt
-            adb push /tmp/t119-state-seed.txt /data/local/tmp/t119-state-seed.txt
-            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-state-seed.txt files/hotword-movie-state.txt
-            adb shell rm -f /data/local/tmp/t119-pool-seed.txt /data/local/tmp/t119-state-seed.txt
-            adb exec-out run-as com.sofatype.ime cat files/hotword-movie-pool.txt > t119-douban/pool-back.txt
-            cmp t119-douban/pool-back.txt app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt
-            adb shell ime set com.sofatype.ime/.SofatypeImeService
-            adb shell settings get secure default_input_method
-            adb shell am instrument -w \
-              -e class com.sofatype.ime.test.InstrumentedScenarioSuite \
-              -e integrationScenarios s12_douban_hotword_fetch \
-              com.sofatype.ime.test/androidx.test.runner.AndroidJUnitRunner | tee t119-douban/instrument.log
-            # 拉取 results.tsv 与截图；logcat 摘要（豆瓣拉取链路留证）
-            adb pull /sdcard/Android/data/com.sofatype.ime/files/integration t119-douban/ \
-              || echo "adb pull 外置目录失败，改走 run-as 兜底" >&2
-            if [ ! -f t119-douban/integration/results.tsv ]; then
-              mkdir -p t119-douban/integration/screens
-              adb exec-out run-as com.sofatype.ime cat files/integration/results.tsv > t119-douban/integration/results.tsv
-              for f in $(adb shell run-as com.sofatype.ime ls files/integration/screens); do
-                adb exec-out run-as com.sofatype.ime cat "files/integration/screens/$f" > "t119-douban/integration/screens/$f"
-              done
-            fi
-            adb logcat -d | grep -iE 'douban|hotword|IntegrationScenario|ImeKeyTrace' | tail -n 400 > t119-douban/logcat-summary.txt || true
+          script: bash tools/ci/douban-check.sh
 
       - name: 结果记录（job summary + 判读）
         if: always()
