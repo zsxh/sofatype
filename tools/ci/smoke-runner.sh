@@ -14,6 +14,7 @@ cd "$REPO_ROOT"
 
 bash tools/ci/pool-seed.sh "$RESULTS_DIR"
 
+adb shell ime enable com.sofatype.ime/.SofatypeImeService
 adb shell ime set com.sofatype.ime/.SofatypeImeService
 adb shell settings get secure default_input_method
 
