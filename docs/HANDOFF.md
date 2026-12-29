@@ -12,7 +12,7 @@
 - 工具链：纯 Kotlin、无第三方 SDK（例外：ZXing core、Timber 决策 60、测试域第三方库仅限 test / androidTest 不进 APK）；一切 CLI 工具由 `flake.nix` 声明，`flake.lock` 随批提交；不装 NDK/CMake；H5 调试用支持 CDP 的无头浏览器。
 - 词库：AOSP 谷歌拼音词库（源文件入库 + sha256 + 构建零网络，决策 28/29）；热词内置离线（T96/T101：THUOCL + 语监中心/咬文嚼字，构建期转 SPD1 写入 `assets/dict/hotwords.bin`，按词长分档频次）；词库档案见 `docs/DICTS.md`。
 - 评审口径：双 agent 盲审（dev 实现 / review-qa 审查，经 lead 中转），同一 issue 上限 3 轮，户主验收后归档；「已验证」必附证据，条件式分支未触发须如实标注（T33）。
-- 变更状态：closed T1~T121 全部归档（`docs/issues/closed/`）；无在册 open issue（2026-12-29）。真机装机记录 0.2.4(6) release（2026-11-24），default IME = sofatype。
+- 变更状态：closed T1~T122 全部归档（`docs/issues/closed/`；T122 于 2026-12-29 按 review-qa Round 1 PASS 验收关闭，户主决定真机验证不做、真机项记为未验证；含 T115 短页修正与 s12 下线）；open T123（integration_runner 改走 headless，2026-12-29 立项、待开工）。真机装机记录 0.2.4(6) release（2026-11-24），default IME = sofatype。
 - GitHub 通道：`.github/workflows/` 五个 workflow——ci.yml 与 instrumented-smoke.yml 在 push/PR main 触发（纯文档与 Pages 路径走 paths-ignore）；douban-hotword.yml 与 release.yml 由 push `v*` tag 触发（release 签名直发，资产 `sofatype-<版本>.apk`）；pages.yml 在 Release 成功后自动部署官网（也可手动 dispatch，版本门禁校验站点直链与首屏版本）。发版流程见 `DEVELOP.md`。应用内检查更新直连 Releases Atom，gh-proxy 开关默认开（T103/T104）。
 - 遗留观察（挂账）：
   - tap 通道双击激活键盘切换存在焦点竞态（T97 模拟器实测，键码通道零偏差），是否立项待拍板。
@@ -61,6 +61,8 @@
 | T117 | 候选排序统一打分 score = log 频次 − λ×未完成量（λ=2.5，完整命中组置顶）；统一分空间，原「全拼段 → 简拼独有段 → 混合段」段序废止；影视档位 4000 不分档 |
 | T119 | CI 接入模拟器 instrumented 冒烟：独立 workflow（ubuntu + KVM、android-tv API 34 x86、tv_1080p、硬键盘关），6 场景固定池前置零豆瓣外联；冒烟不转 PR 门禁；豆瓣验证独立 workflow（`v*` tag 触发、失败显红） |
 | T121 | Pages 官网版本门禁：校验 `site/data/home/zh.yaml` 下载直链与首屏 eyebrow 版本一致、构建产物复核，不一致显红不部署；Pages 由 release.yml 成功完成后 `workflow_run` 触发（也可手动 dispatch），并发 cancel-in-progress，检出默认分支最新站点内容；release.yml 零改动 |
+| T122 | 豆瓣历年高分影视热词一次性采集：电影 `movie_top250` / `movie_classic` / `movie_high_score` + 电视剧评分查询共 4 类各取 Top500（`movie_top250` 实取 250）；按后端实际条数完成（有效空页=结束、短页不终止）；每类成功后持久化完成标记、存在即不再采集；历史池独立持久化、不占 5000 累积池；真实豆瓣测试独立为纯宿主 JVM suite `:app:doubanRealTest`（默认排除、任何错误失败），旧 s12 / 模拟器豆瓣 workflow 下线；修正 T115 日常短页误判（修订 T115 口径 1/2/11） |
+| T123 | integration_runner 模拟器启动改走 `tv-emulator-headless`（`-no-window -no-snapshot -no-metrics`），移除 `default_boot` 快照删除与死代码；不新增窗口/headless 切换参数；模块 docstring 与 `tools/integration/README.md` 同步；flake / CI / 应用代码不动 |
 
 ## 坑清单（按主题合并；细节见对应 issue）
 

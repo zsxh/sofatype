@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 下一个可用编号 | **T122** |
-| 最后已用编号 | T121（2026-12-29 取号：Pages 官网下载直链版本门禁——pages.yml 构建前源文件校验 + 构建后产物校验，版本不一致显红不部署；释放 release.yml 零改动；含 site/data/home/zh.yaml 直链 0.3.0 修复记录） |
-| 最近更新 | 2026-12-29（T121 = Pages 官网下载直链版本门禁：tag 触发取 tag 版本 / dispatch 取 versionName，`site/data/home/zh.yaml` 与构建产物双校验，失败显红不部署；户主 2026-12-29 会话拍板「校验放 Pages CI、不依赖 release CI、版本不对显红」；下一编号 T122） |
+| 下一个可用编号 | **T124** |
+| 最后已用编号 | T123（2026-12-29 取号：integration_runner 模拟器启动改走 tv-emulator-headless，移除 default_boot 快照删除，同步文档） |
+| 最近更新 | 2026-12-29（T123 = integration_runner 自动测试链模拟器启动改走 `tv-emulator-headless`（-no-window -no-snapshot -no-metrics），移除 default_boot 快照删除与 avd_snapshots_dir 死代码，模块 docstring 与 tools/integration/README.md 同步；户主 2026-12-29 会话拍板；下一编号 T124） |
 
 ## 取号规则
 
