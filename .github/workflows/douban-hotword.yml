@@ -5,7 +5,7 @@
 # T115 7 个热榜合集 + T122 3 个电影合集 + T122 电视剧评分检索，各取接口首页。
 # 该 suite 任何 HTTP 非 2xx / 风控 / 限流 / 无权限 / 网络异常 / 解析错误都使任务失败（判红）；
 # 默认 testDebugUnitTest / test / ci.yml 通过 Gradle filter 排除该类，不触网。
-name: 豆瓣接口真实 JVM 核验（T122）
+name: douban-hotword
 
 on:
   push:
