@@ -120,6 +120,7 @@
 15. 新建 drawable 与消费点同轮核对引用：grep 资源名可检出「创建未挂载」资源，视觉走查对底/描边缺失类缺陷不敏感（T17，R1 评审抽实发现）。
 16. API 24+ 集合方法（`putIfAbsent` / `compute*` 等）在 minSdk 23 真机运行时必抛 NoSuchMethodError，模拟器 API 34 与 JVM 单测均不可暴露：新代码禁用，热词合并链路已中招已修（T96 真机批次实证）。
 17. `git mv` 只更新索引条目路径、不重读工作区内容：文件带未暂存改动时先 `git add` 再 `git mv`（或 mv 后补 `git add`），否则 commit 带旧内容、正文改动滞留工作区（T106 归档实证，9808329 带旧内容、802d1fe 补全）。
+18. JMH 基线 `docs/perf/baseline-pinyin-jmh-host-macos-arm64.json`（2026-11-20 采样）与本机现状不可比：同环境跑改动前 HEAD 实测 segmentation 2.1 vs 基线 1.44（+46%），漂移源为工具链/环境而非代码（T117 Round 1 review-qa worktree 对照实证）——性能回退判定用「同环境改动前后对照」，基线文件维持不重定（2026-12-29 户主拍板）。
 
 ### 模拟器走查
 
