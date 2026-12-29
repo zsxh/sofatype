@@ -5,6 +5,10 @@
   boot          冷启模拟器（删 default_boot 快照保 userdata → nix run .#tv-emulator → 60 秒就绪判据
                 → /proc/uptime 秒级冷启核验）
   install       装 app-debug + androidTest 两包（emulator 直装；mitv4 走 push + pm install + 安装许可代点）
+  pool-seed     池态固定（T116）：pm clear → 预置 files/hotword-movie-pool.txt（固定词集，
+                app/src/androidTest/assets/pool-seed/）+ files/hotword-movie-state.txt
+                （lastSuccess/lastAttempt 用 guest 时钟生成）→ 回读字节核对；
+                必须在 ime-check 之前执行（ime set 触发 IME onCreate → maybeFetch）
   ime-check     ime set 本 IME + default_input_method 核对
   instrument    am instrument 跑 InstrumentedScenarioSuite（--scenario / --scenarios 定向子集）
   phone         手机端模拟驱动（调 phone_driver.py；与 instrument 并发）
@@ -15,7 +19,7 @@
   mitv4-preflight   恒拒绝执行：逻辑已内置、待启用
   mitv4-install     真机装机逻辑（push + pm install + 安装许可 tap 代点 + 保活循环）；
                 缺 --host / --confirm-tap 直接拒绝，执行前须户主逐次批准
-  full          emulator：boot→install→ime-check→rounds（assume_ready）全程托管
+  full          emulator：boot→install→pool-seed→ime-check→rounds（assume_ready）全程托管
 
 编排内部环节（无独立 stage 入口，仅 rounds / full 内调用）：
   pre（起 serve_mock :8000）、goldens（黄金图落位 androidTest assets 并重建 androidTest 包）、
@@ -33,6 +37,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -45,6 +50,10 @@ TEST_RUNNER = "com.sofatype.ime.test/androidx.test.runner.AndroidJUnitRunner"
 TEST_CLASS = "com.sofatype.ime.test.InstrumentedScenarioSuite"
 GOLDEN_ASSET_DIR = os.path.join(WORKSPACE, "app", "src", "androidTest", "assets", "goldens", "emulator-api34")
 MITV4_GOLDEN_DIR_NAME = "mitv4-api23"
+POOL_SEED_ASSET = os.path.join(WORKSPACE, "app", "src", "androidTest", "assets", "pool-seed", "hotword-movie-pool.txt")
+PKG = "com.sofatype.ime"
+DEVICE_POOL_FILE = "files/hotword-movie-pool.txt"
+DEVICE_STATE_FILE = "files/hotword-movie-state.txt"
 PULLED = os.path.join(SHOTS, "pulled")
 
 SCENARIO_MAP = {
@@ -232,6 +241,95 @@ def stage_install(device, host=None, confirm_tap=None):
     adb(device, "shell", "input", "keyevent", "4")
     time.sleep(1)
     log("装机后已 am start 一次（解除 stopped 态广播静默）")
+
+
+def validate_seed_asset():
+    with open(POOL_SEED_ASSET, encoding="utf-8") as handle:
+        raw_lines = handle.read().splitlines()
+    rows = [line.strip() for line in raw_lines if line.strip()]
+    if not rows:
+        raise RuntimeError("池种子文件为空：%s" % POOL_SEED_ASSET)
+    for line in rows:
+        columns = [c for c in line.split(" ") if c]
+        if len(columns) < 4:
+            raise RuntimeError("池种子行列数不足（需 词/频次/0/音节…）：%s" % line)
+        word = columns[0]
+        if not word:
+            raise RuntimeError("池种子行词列为空：%s" % line)
+        try:
+            float(columns[1])
+        except ValueError:
+            raise RuntimeError("池种子行频次非法：%s" % line)
+        if columns[2] != "0":
+            raise RuntimeError("池种子行占位列非法（应为 0）：%s" % line)
+        syllables = columns[3:]
+        if len(syllables) != len(word):
+            raise RuntimeError("池种子行音节数与字数不符：%s" % line)
+        if not all(s.isalpha() and s.isascii() and s.islower() for s in syllables):
+            raise RuntimeError("池种子行音节非法（须小写 a-z）：%s" % line)
+    return len(rows)
+
+
+def seed_state_content(device):
+    epoch = int(adb_out(device, "shell", "date", "+%s").strip())
+    ms = epoch * 1000
+    return "lastSuccessMs=%d\nlastAttemptMs=%d\n" % (ms, ms), epoch
+
+
+def push_into_app_files(device, content_or_path, device_file, use_file):
+    tmp_host = None
+    if use_file:
+        host_path = content_or_path
+    else:
+        fd, tmp_host = tempfile.mkstemp(prefix="t116-state-", suffix=".txt")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content_or_path)
+        host_path = tmp_host
+    tmp_device = "/data/local/tmp/t116-seed-%s" % os.path.basename(device_file)
+    try:
+        adb(device, "push", host_path, tmp_device, check=True)
+        adb(device, "shell", "run-as", PKG, "mkdir", "-p", "files")
+        adb(device, "shell", "run-as", PKG, "cp", tmp_device, device_file)
+    finally:
+        if tmp_host:
+            os.unlink(tmp_host)
+        adb(device, "shell", "rm", "-f", tmp_device, check=False)
+    return tmp_device
+
+
+def read_app_file(device, device_file):
+    return run(["adb", "-s", device_serial(device), "exec-out", "run-as", PKG, "cat", device_file],
+               check=True).stdout
+
+
+def stage_pool_seed(device):
+    if device != "emulator":
+        raise RuntimeError("pool-seed 仅支持模拟器（真机批次另议）")
+    word_count = validate_seed_asset()
+    cleared = adb_out(device, "shell", "pm", "clear", PKG)
+    if "Success" not in cleared:
+        raise RuntimeError("pm clear 未成功：%s" % cleared)
+    push_into_app_files(device, POOL_SEED_ASSET, DEVICE_POOL_FILE, use_file=True)
+    state_content, epoch = seed_state_content(device)
+    push_into_app_files(device, state_content, DEVICE_STATE_FILE, use_file=False)
+    with open(POOL_SEED_ASSET, "rb") as handle:
+        seed_bytes = handle.read()
+    pool_back = read_app_file(device, DEVICE_POOL_FILE).encode("utf-8")
+    if pool_back != seed_bytes:
+        raise RuntimeError("池文件回读与种子不一致（字节数 seed=%d device=%d）" % (len(seed_bytes), len(pool_back)))
+    state_back = read_app_file(device, DEVICE_STATE_FILE)
+    if state_back != state_content:
+        raise RuntimeError("状态文件回读与预置不一致：device=%r expected=%r" % (state_back, state_content))
+    log("池态固定完成：池 %d 词 + lastSuccess/lastAttempt=guest %d（ms=%d），回读核对通过"
+        % (word_count, epoch, epoch * 1000))
+
+
+def verify_pool_state(device):
+    state = read_app_file(device, DEVICE_STATE_FILE).strip()
+    pool_rows = len([l for l in read_app_file(device, DEVICE_POOL_FILE).splitlines() if l.strip()])
+    douban = run(["adb", "-s", device_serial(device), "shell", "logcat -d | grep -ci douban"],
+                 check=False).stdout.strip()
+    return "state=%s pool_rows=%d logcat_douban_lines=%s" % (state.replace("\n", " "), pool_rows, douban or "0")
 
 
 def confirm_install_dialog(device, host, confirm_tap, install_proc):
@@ -458,6 +556,7 @@ def stage_teardown(device):
         if "emulator-" in proc.stdout:
             run(["adb", "shell", "svc", "power", "stayon", "false"],
                 check=False)
+        run(["adb", "shell", "sync"], check=False)
         subprocess.run(["pkill", "-f", "integration-phone-browser-"], capture_output=True)
         run(["adb", "emu", "kill"], check=False)
         time.sleep(5)
@@ -511,6 +610,7 @@ def stage_rounds(assume_ready):
         ensure_no_emulator()
         stage_boot("emulator")
         stage_install("emulator")
+        stage_pool_seed("emulator")
         stage_ime_check("emulator")
     services = SideServices()
     services.start()
@@ -536,8 +636,10 @@ def stage_rounds(assume_ready):
             log("phone 驱动退出码：%s" % phone.poll())
             pulled = pull_device_output("emulator", tag)
             channels[tag] = read_channel("emulator", tag)
+            pool_note = verify_pool_state("emulator")
+            log("池态固定复核（%s）：%s" % (tag, pool_note))
             rows = read_results(pulled)
-            notes.append("round%d：instrument code=%d，场景 %d 项" % (round_no, code, len(rows)))
+            notes.append("round%d：instrument code=%d，场景 %d 项；%s" % (round_no, code, len(rows), pool_note))
             assets_missing = any(
                 not os.path.isfile(os.path.join(GOLDEN_ASSET_DIR, name))
                 for name in ("s01_keyboard_show.png", "s04_keyboard_candidates.png",
@@ -559,6 +661,7 @@ def stage_full(args):
     ensure_no_emulator()
     stage_boot("emulator")
     stage_install("emulator")
+    stage_pool_seed("emulator")
     stage_ime_check("emulator")
     stage_rounds(assume_ready=True)
 
@@ -581,6 +684,8 @@ def main():
         stage_boot(args.device)
     elif stage == "install":
         stage_install(args.device, args.host, args.confirm_tap)
+    elif stage == "pool-seed":
+        stage_pool_seed(args.device)
     elif stage == "ime-check":
         stage_ime_check(args.device, args.host)
     elif stage == "instrument":

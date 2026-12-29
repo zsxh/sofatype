@@ -282,8 +282,14 @@ class IntegrationTestHarness private constructor(
     private fun captureTo(target: File): File {
         if (target.exists()) target.delete()
         if (isEmulatorDevice) {
-            val ok = device.takeScreenshot(target)
-            if (!ok) throw ScenarioFailure("截图失败：${target.name}")
+            var ok = device.takeScreenshot(target)
+            if (!ok) {
+                repeat(2) {
+                    SystemClock.sleep(400)
+                    ok = device.takeScreenshot(target)
+                }
+            }
+            if (!ok) throw ScenarioFailure("截图失败（含重试）：${target.name}")
         } else {
             val cap = "/data/local/tmp/integration-cap.png"
             shell("screencap -p $cap")
@@ -409,6 +415,12 @@ class KeyboardNav(
 
     var current: String = harness.lastFocusId(navigator.initialKey())
 
+    init {
+        if (navigator.positionsOf(current).isEmpty()) {
+            current = navigator.initialKey()
+        }
+    }
+
     fun initialKey(): String = navigator.initialKey()
 
     fun navigateTo(target: String) {
@@ -433,6 +445,9 @@ class KeyboardNav(
                         throw ScenarioFailure("焦点移动未按预期：$current ${dir.name} -> $expected")
                     }
                     current = harness.lastFocusId(current)
+                    if (navigator.positionsOf(current).isEmpty()) {
+                        current = navigator.initialKey()
+                    }
                     resynced = true
                     break
                 }

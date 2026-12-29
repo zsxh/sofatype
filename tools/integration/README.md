@@ -19,6 +19,8 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 **描述**
 
 - 在目标设备上执行 `app/src/androidTest` 的场景套件（11 个场景，见「场景」节），产出场景 × PASS/FAIL 报告。
+- 含候选栏的黄金图录制与比对前，热词池必须先置为已知确定态（`pool-seed` 阶段，见「池态固定」节）；
+  否则候选栏内容随豆瓣拉取的影视热词池动态变化，同一输入的候选像素跨轮漂移。
 - `--device emulator`（默认）：宿主全托管。`--stage full` 一条命令完成冷启、装机、双轮执行、报告与收尾。
 - `--device mitv4`：仅装机类环节自动化（plan / preflight / install）；场景执行不纳入本工具，见「限制」节。
 - adb home 走通用机制（`ANDROID_USER_HOME` / 调用方 `HOME`），工具不注入、不设专用变量；需要钥匙分向的环境用通用变量自行声明。见「环境变量」节。
@@ -57,9 +59,10 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 
 | stage | 设备 | 行为 |
 | --- | --- | --- |
-| `full`（默认） | 模拟器 | boot → install → ime-check → 双轮编排 → 报告 → teardown，全程托管 |
+| `full`（默认） | 模拟器 | boot → install → pool-seed → ime-check → 双轮编排 → 报告 → teardown，全程托管 |
 | `boot` | 模拟器 | 删 default_boot 快照（保 userdata）→ 冷启 → 60 秒就绪判据 → `/proc/uptime` 秒级冷启核验 |
 | `install` | 两者 | 装两包 + `am start` 解 stopped 态；mitv4 走 push + `pm install` + 许可弹窗代点 |
+| `pool-seed` | 模拟器 | 池态固定：`pm clear` → 预置池文件与时间戳 → 回读字节核对（见「池态固定」节） |
 | `ime-check` | 两者 | `ime set` 本 IME + `default_input_method` 核对 |
 | `instrument` | 两者 | `am instrument -w -e class InstrumentedScenarioSuite`；`--scenario` / `--scenarios` 定向子集 |
 | `phone` | 两者 | 起 `phone_driver.py`（独立进程，须与 instrument 并发跑） |
@@ -70,6 +73,10 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 | `mitv4-install` | 真机 | push + `pm install` + 许可弹窗 tap 代点 + 保活循环；缺 `--host` / `--confirm-tap` 直接拒绝 |
 
 内部环节（无独立 stage 入口，仅 `full` / `rounds` 编排内部调用）：`pre`（起 serve_mock :8000）、`goldens`（首轮截图落位 androidTest assets 并重建 androidTest 包）、`report`（汇总 results.tsv 出报告）。
+
+编排顺序约束：`pool-seed` 必须在 `ime-check` 之前——`ime set` 触发 IME 服务 onCreate 的惰性拉取检查，
+时间戳预置晚于它就挡不住首轮真实豆瓣拉取（约 30~60 秒网络污染 + 池内容漂移）。
+`full` / `rounds`（非 `--assume-ready`）已按 install → pool-seed → ime-check 编排。
 
 **场景**（`InstrumentedScenarioSuite`，11 项）
 
@@ -86,6 +93,38 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 | `s09_hidden_key_passthrough` | 隐藏态键码透传宿主 |
 | `s10_remote_pairing` | 远程配对（phone_driver 模拟手机端配合） |
 | `s11_update_check_mock` | 检查更新（serve_mock 桩：发现新版 v0.3.0 + 已是最新） |
+
+## 池态固定（黄金图录制 / 比对前置，T116 起）
+
+**为什么**：T115 起候选栏内容随豆瓣拉取的影视热词池动态变化，池文件在应用 `filesDir` 跨 `install -r` 保留——
+任何含候选栏的黄金图（s04），录制与比对前必须把池置为已知确定态，否则候选像素永远追着真实榜单漂。
+
+**做什么**（`--stage pool-seed`，已内置于 `full` / `rounds`）：
+
+1. `pm clear com.sofatype.ime`：清应用数据（杀掉 IME 进程 + 清掉跨安装保留的旧池文件）。
+2. 预置池文件 `files/hotword-movie-pool.txt`：源 = 入库资产 `app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt`
+   （固定 10 词、4000 档，与 `MovieHotwordTier.WORD_FREQ` 一致；不随真实榜单漂移）。
+   通道 = push 到 `/data/local/tmp` 后 `run-as com.sofatype.ime cp` 进应用私有目录（debug 包可 run-as）。
+3. 预置时间戳 `files/hotword-movie-state.txt`（`lastSuccessMs=<ms>` / `lastAttemptMs=<ms>` 两行）：
+   值取**模拟器 guest 时钟**（`adb shell date +%s`，冷启实例时钟与宿主可差数小时，预置值必须按 guest 时钟算）。
+   调度判定键 = `max(lastSuccess, lastAttempt)`，预置当前值即挡住 12h 内全部惰性拉取（含 `ime set` 的 onCreate 与每次键盘拉起）。
+4. 回读核对：`adb exec-out run-as … cat` 逐字节比对两文件，不一致即失败（不静默进入录制）。
+5. 每轮 instrument 结束后自动复核（日志关键字「池态固定复核」）：状态文件仍为预置值 = 全程零轮次启动；
+   `logcat` 无 douban 命中 = 无真实请求。
+
+**录制 / 复跑操作序列**（手动分步时）：
+
+```bash
+python3 tools/integration/integration_runner.py --stage boot
+python3 tools/integration/integration_runner.py --stage install
+python3 tools/integration/integration_runner.py --stage pool-seed
+python3 tools/integration/integration_runner.py --stage ime-check
+python3 tools/integration/integration_runner.py --stage rounds --assume-ready
+```
+
+双轮闭环口径：删除（或缺失）4 张模拟器黄金图后跑 `full`，round1 以 `GOLDEN_RECORDED` 记录实机截图并自动落位
+`app/src/androidTest/assets/goldens/emulator-api34/`（重建 androidTest 包），round2 真实比对——round2 PASS 即
+同输入候选像素跨轮逐像素一致（验收判据）。录制前逐张目测现行 UI 确认无缺陷，不把缺陷录成基线。
 
 **输出文件**
 
