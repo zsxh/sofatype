@@ -68,7 +68,15 @@ SCENARIO_MAP = {
     "s09_hidden_key_passthrough": "隐藏态键码透传宿主",
     "s10_remote_pairing": "远程配对（phone_driver 模拟手机端，host 配合）",
     "s11_update_check_mock": "检查更新（serve_mock 桩：发现新版 v0.3.0 + 已是最新）",
+    "s12_douban_hotword_fetch": "豆瓣热词真实拉取（需真实豆瓣外联；定向场景：仅 --scenario/--scenarios 显式指定时执行，"
+                               "默认不在冒烟集、不进 full/rounds 编排；CI 由 douban-hotword workflow 定向调用；PASS/FAIL_ALLOWED 均为有效）",
 }
+
+# 定向专用场景（需真实豆瓣外联等）：默认编排集 = SCENARIO_MAP - DIRECT_ONLY_SCENARIOS，
+# full/rounds 经 ROUND_SCENARIOS 显式过滤，与「全类跑 11 场景」的既有行为逐场景等价。
+DIRECT_ONLY_SCENARIOS = ("s12_douban_hotword_fetch",)
+
+ROUND_SCENARIOS = ",".join(sorted(sid for sid in SCENARIO_MAP if sid not in DIRECT_ONLY_SCENARIOS))
 
 MITV4_PREFLIGHT_ITEMS = [
     ("default_input_method", "settings get secure default_input_method", "com.sofatype.ime/.SofatypeImeService"),
@@ -630,7 +638,7 @@ def stage_rounds(assume_ready):
                 ["python3", os.path.join(TOOLS_INTEGRATION, "phone_driver.py"),
                  "--device", "emulator", "--text", "客厅远程集成验证", "--timeout", "420"],
                 os.path.join(SHOTS, "logs", "phone-%s.log" % tag))
-            code, _ = stage_instrument("emulator", tag)
+            code, _ = stage_instrument("emulator", tag, scenarios=ROUND_SCENARIOS)
             if phone.poll() is None:
                 phone.wait(timeout=300)
             log("phone 驱动退出码：%s" % phone.poll())

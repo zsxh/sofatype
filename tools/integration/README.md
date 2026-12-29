@@ -18,7 +18,7 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 
 **描述**
 
-- 在目标设备上执行 `app/src/androidTest` 的场景套件（11 个场景，见「场景」节），产出场景 × PASS/FAIL 报告。
+- 在目标设备上执行 `app/src/androidTest` 的场景套件（12 个场景，见「场景」节），产出场景 × PASS/FAIL 报告。
 - 含候选栏的黄金图录制与比对前，热词池必须先置为已知确定态（`pool-seed` 阶段，见「池态固定」节）；
   否则候选栏内容随豆瓣拉取的影视热词池动态变化，同一输入的候选像素跨轮漂移。
 - `--device emulator`（默认）：宿主全托管。`--stage full` 一条命令完成冷启、装机、双轮执行、报告与收尾。
@@ -78,7 +78,7 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 时间戳预置晚于它就挡不住首轮真实豆瓣拉取（约 30~60 秒网络污染 + 池内容漂移）。
 `full` / `rounds`（非 `--assume-ready`）已按 install → pool-seed → ime-check 编排。
 
-**场景**（`InstrumentedScenarioSuite`，11 项）
+**场景**（`InstrumentedScenarioSuite`，12 项；s12 为定向专用场景，默认编排不含，见末行标注）
 
 | ID | 内容 |
 | --- | --- |
@@ -93,6 +93,7 @@ python3 tools/integration/integration_runner.py [--stage STAGE] [--device {emula
 | `s09_hidden_key_passthrough` | 隐藏态键码透传宿主 |
 | `s10_remote_pairing` | 远程配对（phone_driver 模拟手机端配合） |
 | `s11_update_check_mock` | 检查更新（serve_mock 桩：发现新版 v0.3.0 + 已是最新） |
+| `s12_douban_hotword_fetch` | 豆瓣热词真实拉取：预置过期时间戳 → 键盘拉起触发 → 断言 state/池更新 → 收尾恢复固定池。**需真实豆瓣外联**；定向场景（仅 `--scenario` / `--scenarios` 显式指定时执行），默认不在冒烟集、不进 `full` / `rounds` 编排；CI 由 douban-hotword workflow 定向调用；PASS / FAIL_ALLOWED 均为有效结果 |
 
 ## 池态固定（黄金图录制 / 比对前置，T116 起）
 
