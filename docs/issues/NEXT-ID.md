@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 下一个可用编号 | **T121** |
-| 最后已用编号 | T120（2026-12-28 取号：tv-emulator-headless 场景入口——固定 headless 基线三参数 + `"$@"` 叠加，T118 方案 A 单入口口径由本 issue 新压旧） |
-| 最近更新 | 2026-12-28（T118 / T119 同轮双号取号：T118 = flake tv-emulator 参数透传 + 本机 headless 启动支持（方案 A 单入口 `"$@"` 透传，替代另建固定 headless 包装；透传后命令模板 `-no-snapshot` 真实生效）；T119 = CI 接入模拟器 instrumented 冒烟试点（ReactiveCircus/android-emulator-runner v2；与 T118 相互独立，CI 链不经 flake，T100「CI 不装 nix」不变）；均 2026-12-28 会话拍板立项、立项即挂起）；T120 = flake 新增 tv-emulator-headless app（户主 2026-12-28 会话拍板「固定常用场景」口径，只加 headless 一个场景入口，授权立项后直接实施 + 自测；下一编号 T121） |
+| 下一个可用编号 | **T122** |
+| 最后已用编号 | T121（2026-12-29 取号：Pages 官网下载直链版本门禁——pages.yml 构建前源文件校验 + 构建后产物校验，版本不一致显红不部署；释放 release.yml 零改动；含 site/data/home/zh.yaml 直链 0.3.0 修复记录） |
+| 最近更新 | 2026-12-29（T121 = Pages 官网下载直链版本门禁：tag 触发取 tag 版本 / dispatch 取 versionName，`site/data/home/zh.yaml` 与构建产物双校验，失败显红不部署；户主 2026-12-29 会话拍板「校验放 Pages CI、不依赖 release CI、版本不对显红」；下一编号 T122） |
 
 ## 取号规则
 
