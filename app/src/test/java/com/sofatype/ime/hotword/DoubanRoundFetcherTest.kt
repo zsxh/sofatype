@@ -68,13 +68,19 @@ class DoubanRoundFetcherTest {
     }
 
     @Test
-    fun `短页终止翻页`() {
+    fun `短页不终止翻页`() {
         val round = fetcher(
-            mapOf("a" to listOf(filledPage(null, 50), filledPage(null, 30))),
+            mapOf(
+                "a" to listOf(
+                    filledPage(null, 48),
+                    filledPage(null, 50, "次"),
+                    page(null),
+                ),
+            ),
             collectionIds = listOf("a"),
         ).fetchAll()
-        assertEquals(listOf("0", "50"), starts())
-        assertEquals(80, round.collections.single().titles.size)
+        assertEquals(listOf("0", "50", "100"), starts())
+        assertEquals(98, round.collections.single().titles.size)
         assertTrue(round.collections.single().completed)
     }
 
@@ -92,11 +98,11 @@ class DoubanRoundFetcherTest {
         val round = fetcher(
             mapOf(
                 "a" to listOf(filledPage(null, 50)),
-                "b" to listOf(page(null, "甲")),
+                "b" to listOf(page(null, "甲"), page(null)),
             ),
             collectionIds = listOf("a", "b"),
         ).fetchAll()
-        assertEquals(listOf("0", "50", "0"), starts())
+        assertEquals(listOf("0", "50", "0", "50"), starts())
         assertEquals(false, round.collections.first().completed)
         assertEquals(0, round.collections.first().titles.size)
         assertEquals(listOf("甲"), round.collections.last().titles)

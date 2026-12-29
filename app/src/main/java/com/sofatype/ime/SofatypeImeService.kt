@@ -5,10 +5,15 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import com.sofatype.ime.hotword.DoubanHistoryRoundFetcher
 import com.sofatype.ime.hotword.DoubanPageFetcher
 import com.sofatype.ime.hotword.DoubanPageParser
 import com.sofatype.ime.hotword.DoubanRoundFetcher
+import com.sofatype.ime.hotword.DoubanSearchParser
 import com.sofatype.ime.hotword.DoubanSource
+import com.sofatype.ime.hotword.MovieHistoryCoordinator
+import com.sofatype.ime.hotword.MovieHistoryRefresher
+import com.sofatype.ime.hotword.MovieHistoryStateStore
 import com.sofatype.ime.hotword.MovieHotwordCoordinator
 import com.sofatype.ime.hotword.MovieHotwordRefresher
 import com.sofatype.ime.hotword.MovieHotwordScheduler
@@ -40,6 +45,10 @@ class SofatypeImeService : InputMethodService() {
         const val MOVIE_POOL_FILE_NAME = "hotword-movie-pool.txt"
 
         const val MOVIE_STATE_FILE_NAME = "hotword-movie-state.txt"
+
+        const val MOVIE_HISTORY_POOL_FILE_NAME = "hotword-movie-history.txt"
+
+        const val MOVIE_HISTORY_STATE_FILE_NAME = "hotword-movie-history-state.txt"
     }
 
     // NOTE: 服务壳只留生命周期与组件装配（组合根）；主链职责见同包各组件（路由 / 装配 / 远程 / 状态渲染 / 候选栏）。
@@ -52,6 +61,7 @@ class SofatypeImeService : InputMethodService() {
 
         pinyinEngineLoader.startPreload()
         movieHotwordCoordinator.maybeFetch()
+        movieHistoryCoordinator.maybeFetch()
     }
 
     private val session = KeyboardSession()
@@ -66,6 +76,9 @@ class SofatypeImeService : InputMethodService() {
                 highFreqAssetPath = DICT_HIGH_FREQ_ASSET_PATH,
                 hotAssetPaths = listOf(DICT_HOT_ASSET_PATH),
                 hotRuntimeData = { MoviePoolStore(File(filesDir, MOVIE_POOL_FILE_NAME)).readAsDictData() },
+                historyRuntimeData = {
+                    MoviePoolStore(File(filesDir, MOVIE_HISTORY_POOL_FILE_NAME)).readAsDictData()
+                },
             ),
             onEngineReady = { scope, entryCount ->
                 ImeTrace.d("pinyin engine ready scope=$scope entryCount=$entryCount")
@@ -100,6 +113,32 @@ class SofatypeImeService : InputMethodService() {
             refresher = {
                 MovieHotwordRefresher(
                     store = MoviePoolStore(File(filesDir, MOVIE_POOL_FILE_NAME)),
+                    annotatorProvider = {
+                        pinyinEngineLoader.fullDictSnapshot()?.let { mainDict -> MovieTitleAnnotator(mainDict) }
+                    },
+                )
+            },
+            rebuild = { pinyinEngineLoader.rebuild() },
+        )
+    }
+
+    // NOTE: 影视历史高分（T122）：onCreate 与每次键盘拉起检查各类完成标记，未完成类后台串行采样采集，逐类成功落独立历史池后经 rebuild() 原子换装；4 类全完成后不再请求。
+    private val movieHistoryCoordinator: MovieHistoryCoordinator by lazy {
+        MovieHistoryCoordinator(
+            stateStore = MovieHistoryStateStore(File(filesDir, MOVIE_HISTORY_STATE_FILE_NAME)),
+            fetchPending = { completed ->
+                DoubanHistoryRoundFetcher(
+                    fetchBody = { url -> DoubanPageFetcher().fetch(url) },
+                    parseCollectionPage = DoubanPageParser::parse,
+                    parseSearchPage = DoubanSearchParser::parse,
+                    applyDelayMs = { delay -> Thread.sleep(delay) },
+                    requestGapMs = { Random.nextLong(DoubanSource.HISTORY_REQUEST_GAP_MS) },
+                    categoryGapMs = { Random.nextLong(DoubanSource.HISTORY_CATEGORY_GAP_MS) },
+                ).fetchPending(completed)
+            },
+            refresher = {
+                MovieHistoryRefresher(
+                    store = MoviePoolStore(File(filesDir, MOVIE_HISTORY_POOL_FILE_NAME)),
                     annotatorProvider = {
                         pinyinEngineLoader.fullDictSnapshot()?.let { mainDict -> MovieTitleAnnotator(mainDict) }
                     },
@@ -234,6 +273,7 @@ class SofatypeImeService : InputMethodService() {
         composer.reset()
         session.candidateReturnKey = null
         movieHotwordCoordinator.maybeFetch()
+        movieHistoryCoordinator.maybeFetch()
 
         ImeTrace.d("onStartInputView restarting=$restarting")
         if (RemoteInputServerManager.isRunning()) {

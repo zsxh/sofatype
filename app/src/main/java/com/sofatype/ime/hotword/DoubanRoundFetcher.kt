@@ -1,5 +1,7 @@
 package com.sofatype.ime.hotword
 
+import com.sofatype.ime.ImeTrace
+
 data class DoubanCollectionOutcome(
     val collectionId: String,
     val titles: List<String>,
@@ -49,14 +51,21 @@ class DoubanRoundFetcher(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun fetchSinglePage(collectionId: String, start: Int): DoubanPage? = try {
-        parsePage(fetchBody(DoubanSource.pageUrl(collectionId, start)))
-    } catch (ignored: Exception) {
-        null
+    private fun fetchSinglePage(collectionId: String, start: Int): DoubanPage? {
+        val body = try {
+            fetchBody(DoubanSource.pageUrl(collectionId, start))
+        } catch (ignored: Exception) {
+            return null
+        }
+        return try {
+            parsePage(body)
+        } catch (ignored: Exception) {
+            ImeTrace.w("movie hotword page parse failed")
+            null
+        }
     }
 
     private fun reachedEnd(data: DoubanPage, fetchedCount: Int): Boolean =
         data.total?.let { fetchedCount >= it } == true ||
-            data.titles.isEmpty() ||
-            data.titles.size < DoubanSource.PAGE_SIZE
+            data.titles.isEmpty()
 }

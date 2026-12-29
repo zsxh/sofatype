@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# pool-seed 等效步骤（T116 口径）：install → pm clear → 预置固定池 + guest 时钟时间戳 → 回读核对。
-# 被 tools/ci/smoke-runner.sh 与 tools/ci/douban-check.sh 共用，避免两份大段重复。
+# pool-seed 等效步骤（T116 口径）：install → pm clear → 预置固定池 + guest 时钟时间戳 + 历史类完成标记 → 回读核对。
+# 供 tools/ci/smoke-runner.sh 的模拟器冒烟流程使用，避免重复维护。
 # 用法：bash tools/ci/pool-seed.sh <回读留档目录>（相对仓库根；产物 pool-back.txt / state-back.txt 落该目录）。
 # guest 时钟读取带 5 次重试：CI 镜像冷启后 adbd 有一段不稳定窗口（run 52451490868 日志实证
 # boot 后连续十余次 adb: device offline），单次读取不可靠；|| true 吸收 adb 非 0 退出防 set -e 中断。
@@ -33,8 +33,14 @@ case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败（5 
 printf 'lastSuccessMs=%s\nlastAttemptMs=%s\n' "$((GUEST_EPOCH * 1000))" "$((GUEST_EPOCH * 1000))" > /tmp/t119-state-seed.txt
 adb push /tmp/t119-state-seed.txt /data/local/tmp/t119-state-seed.txt
 adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-state-seed.txt files/hotword-movie-state.txt
-adb shell rm -f /data/local/tmp/t119-pool-seed.txt /data/local/tmp/t119-state-seed.txt
+printf 'movie_top250=1\nmovie_classic=1\nmovie_high_score=1\ntv_high_score=1\n' > /tmp/t119-history-state-seed.txt
+adb push /tmp/t119-history-state-seed.txt /data/local/tmp/t119-history-state-seed.txt
+adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-history-state-seed.txt files/hotword-movie-history-state.txt
+adb shell rm -f /data/local/tmp/t119-pool-seed.txt /data/local/tmp/t119-state-seed.txt /data/local/tmp/t119-history-state-seed.txt
 adb exec-out run-as com.sofatype.ime cat files/hotword-movie-pool.txt > "$BACKUP_DIR/pool-back.txt"
 cmp "$BACKUP_DIR/pool-back.txt" app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt
 adb exec-out run-as com.sofatype.ime cat files/hotword-movie-state.txt > "$BACKUP_DIR/state-back.txt"
 cat "$BACKUP_DIR/state-back.txt"
+adb exec-out run-as com.sofatype.ime cat files/hotword-movie-history-state.txt > "$BACKUP_DIR/history-state-back.txt"
+cmp "$BACKUP_DIR/history-state-back.txt" /tmp/t119-history-state-seed.txt
+rm -f /tmp/t119-state-seed.txt /tmp/t119-history-state-seed.txt

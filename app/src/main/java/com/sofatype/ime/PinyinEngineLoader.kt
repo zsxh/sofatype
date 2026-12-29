@@ -15,6 +15,7 @@ class PinyinEngineAssets(
     val highFreqAssetPath: String,
     val hotAssetPaths: List<String> = emptyList(),
     val hotRuntimeData: (() -> DictData?)? = null,
+    val historyRuntimeData: (() -> DictData?)? = null,
 )
 
 class PinyinEngineLoader(
@@ -105,14 +106,15 @@ class PinyinEngineLoader(
 
     @Suppress("TooGenericExceptionCaught")
     private fun loadHotDicts(): List<DictData> {
-        if (assets.hotAssetPaths.isEmpty() && assets.hotRuntimeData == null) return emptyList()
-        val loaded = ArrayList<DictData>(assets.hotAssetPaths.size + 1)
-        try {
-            assets.hotRuntimeData?.invoke()?.let { loaded.add(it) }
-        } catch (t: Throwable) {
-            onLoadFailure(SCOPE_HOT, t)
-            alwaysLog(failureMessage(SCOPE_HOT, t))
+        if (assets.hotAssetPaths.isEmpty() &&
+            assets.hotRuntimeData == null &&
+            assets.historyRuntimeData == null
+        ) {
+            return emptyList()
         }
+        val loaded = ArrayList<DictData>(assets.hotAssetPaths.size + 2)
+        loadRuntimeDict(assets.hotRuntimeData, loaded)
+        loadRuntimeDict(assets.historyRuntimeData, loaded)
         for (path in assets.hotAssetPaths) {
             try {
                 assets.openAsset(path).use { loaded.add(DictFormat.read(it)) }
@@ -122,6 +124,16 @@ class PinyinEngineLoader(
             }
         }
         return loaded
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun loadRuntimeDict(source: (() -> DictData?)?, loaded: MutableList<DictData>) {
+        try {
+            source?.invoke()?.let { loaded.add(it) }
+        } catch (t: Throwable) {
+            onLoadFailure(SCOPE_HOT, t)
+            alwaysLog(failureMessage(SCOPE_HOT, t))
+        }
     }
 
     companion object {

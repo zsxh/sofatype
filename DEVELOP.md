@@ -45,7 +45,7 @@ workflow 在 `.github/workflows/`（T100，现共 5 个）。CI 构建环境与�
 | --- | --- | --- |
 | `ci.yml` | push / PR 到 `main`（纯文档与 Pages 路径忽略），或手动 dispatch | `assembleDebug` + `testDebugUnitTest` + `:pinyin:test` + `assembleRelease` + `:app:lintDebug` + detekt 双模块（T106；不含 Paparazzi 视觉回归与模拟器测试） |
 | `instrumented-smoke.yml` | push / PR 到 `main`（同 paths-ignore），或手动 dispatch | 模拟器 instrumented 冒烟 6 场景（T119；固定池前置零豆瓣外联；不阻塞 PR） |
-| `douban-hotword.yml` | push `v*` tag | 豆瓣热词真实拉取验证 s12（T119；失败显红、三重留痕） |
+| `douban-hotword.yml` | push `v*` tag | 纯宿主真实豆瓣接口 JVM 核验 `:app:doubanRealTest`（T122；任何 HTTP 非 2xx / 风控 / 限流 / 无权限 / 网络 / 解析错误使 workflow 失败） |
 | `release.yml` | push `v*` tag | 门禁（tag = versionName）→ 抽取 CHANGELOG 版本节 → `assembleRelease`（发布签名）→ 直发 GitHub Release，附件 `sofatype-<版本>.apk`（T105 起无 `-unsigned` 命名） |
 | `pages.yml` | `release.yml` 成功完成后自动（`workflow_run`），或手动 dispatch | 版本门禁（`site/data/home/zh.yaml` 下载直链与首屏 eyebrow 须等于期望版本）→ 构建官网（Hugo + OINK，源码在 `site/`）并复核构建产物 → 发布到 GitHub Pages：https://zsxh.github.io/sofatype/；Release 失败则官网不更新 |
 
@@ -92,19 +92,21 @@ workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖
 
 ## 测试
 
-测试分四层。下文命令均可照抄执行；真机场景必须先经设备所有者确认后执行。
+测试分五层。下文命令均可照抄执行；真机场景必须先经设备所有者确认后执行。
 
 **推荐回归顺序**（逐步全绿再进下一步）：
 
 1. 引擎基准 + 判定脚本自测（宿主侧，分钟级）
 2. 单元测试（含 Paparazzi 视觉回归）
-3. 集成测试模拟器一轮（`--stage full`）
-4. 性能埋点回归模拟器一轮（仅逻辑回归）
-5. 真机批次（性能结论唯一来源；先经设备所有者确认）
+3. 真实豆瓣接口 JVM 核验（需联网，显式 `:app:doubanRealTest`；默认门禁不含）
+4. 集成测试模拟器一轮（`--stage full`）
+5. 性能埋点回归模拟器一轮（仅逻辑回归）
+6. 真机批次（性能结论唯一来源；先经设备所有者确认）
 
 | 层 | 测什么 | 设备 | 入口 |
 | --- | --- | --- | --- |
 | 单元测试 | app JVM 单测、拼音引擎单测、Paparazzi 键盘视觉回归 | 不需要 | `./gradlew` |
+| 真实豆瓣接口核验 | 应用在用的 11 个豆瓣接口首页真实 HTTP 拉取 + 解析；任何错误都要失败 | 不需要（宿主 JVM，需联网） | `./gradlew --rerun-tasks :app:doubanRealTest`（显式；默认单测 / 常规 CI 不含；tag 触发的 `douban-hotword.yml` 自动跑） |
 | 集成测试 | 键盘与跨屏输入全链路场景（含黄金图容差比对） | 模拟器或真机 | `tools/integration/integration_runner.py` |
 | 引擎基准 | 拼音引擎算法耗时（JMH，宿主侧） | 不需要 | `./gradlew :pinyin:jmh` |
 | 埋点性能回归 | 键帽反馈 / 候选刷新 / 远程上屏三段耗时达标与劣化 | 模拟器（仅逻辑回归）或真机（性能结论） | `tools/perf/` |
@@ -128,9 +130,19 @@ workflow 验证依赖真实推送后的 GitHub Actions；CI 上的 Gradle 依赖
 | `app/build/reports/tests/testDebugUnitTest/` | app 单测 HTML 报告 |
 | `app/build/reports/paparazzi/debug/` | 键盘渲染快照产物 |
 
+**真实豆瓣接口 JVM 测试（显式运行，不纳入默认单测 / 常规 CI）**：
+
+```bash
+./gradlew --rerun-tasks :app:doubanRealTest
+```
+
+只运行 `com.sofatype.ime.hotword.DoubanRealFetchTest`：用真实 `DoubanPageFetcher` 与解析器请求 T115 7 个热榜合集、T122 3 个电影合集及 T122 电视剧评分检索的接口首页。需联网；任何 HTTP 非 2xx、风控 / 限流 / 无权限、网络异常或解析 / 格式失败均使该任务失败（不使用失败放行或跳过）。默认 `testDebugUnitTest` / `test` 通过 Gradle filter 排除该类（`ci.yml` 不跑真实接口）；该任务由 `douban-hotword.yml` 在 push `v*` tag 时显式运行。
+
+预期产物：`app/build/test-results/doubanRealTest/`、`app/build/reports/tests/doubanRealTest/`。
+
 ### 集成测试（模拟器或真机）
 
-**测什么**：`InstrumentedScenarioSuite` 共 12 个场景——键盘显示 / 收起（黄金图容差比对：500px / maxΔ16）、组合与候选上屏、中英与大小写切换、符号键盘全半角、删除节奏、设置页 BACK 二次退出、隐藏态键码透传宿主、手机扫码远程配对全链路、检查更新（本地 mock 源）、s12 豆瓣热词真实拉取（定向专用，仅 `douban-hotword.yml` 或显式 `--scenarios` 触发；常规集成编排跑其余 11 个）。黄金图按设备分目录：模拟器 `emulator-api34`、真机 `mitv4-api23`；首轮自动记录实机基线，次轮起真实比对。CI 另由 `instrumented-smoke.yml` 跑 6 场景冒烟（T119）。
+**测什么**：`InstrumentedScenarioSuite` 共 11 个场景——键盘显示 / 收起（黄金图容差比对：500px / maxΔ16）、组合与候选上屏、中英与大小写切换、符号键盘全半角、删除节奏、设置页 BACK 二次退出、隐藏态键码透传宿主、手机扫码远程配对全链路、检查更新（本地 mock 源）；原 s12 豆瓣真实拉取已迁至 `:app:doubanRealTest`，不再属于集成场景。黄金图按设备分目录：模拟器 `emulator-api34`、真机 `mitv4-api23`；首轮自动记录实机基线，次轮起真实比对。CI 另由 `instrumented-smoke.yml` 跑 6 场景冒烟（T119）。
 
 #### 模拟器（一键全跑）
 

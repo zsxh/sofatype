@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.Test
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -104,6 +106,29 @@ kotlin {
 tasks.matching { it.name == "mergeDebugAssets" || it.name == "mergeReleaseAssets" }.configureEach {
     dependsOn(":pinyin:buildDict")
     dependsOn(":pinyin:buildHotDict")
+}
+
+tasks.withType<Test>().configureEach {
+    if (name != "doubanRealTest") {
+        filter {
+            excludeTestsMatching("com.sofatype.ime.hotword.DoubanRealFetchTest")
+        }
+    }
+}
+
+afterEvaluate {
+    val unitTest = tasks.named<Test>("testDebugUnitTest")
+    tasks.register<Test>("doubanRealTest") {
+        group = "verification"
+        description = "真实豆瓣接口 JVM 核验（需联网；默认单测不运行）"
+        testClassesDirs = unitTest.get().testClassesDirs
+        classpath = unitTest.get().classpath
+        useJUnit()
+        filter {
+            includeTestsMatching("com.sofatype.ime.hotword.DoubanRealFetchTest")
+            isFailOnNoMatchingTests = true
+        }
+    }
 }
 
 // T106：baseline 入库（首跑生成），存量放行、新增必拦
