@@ -4,6 +4,9 @@
 # 官网内容与发版强耦合（下载直链 / 版本号），按 tag 触发保证官网与 APK 同刻原子上线，
 # 避免发版提交先推 main 时官网抢先挂出新版本的下载直链（届时 APK 尚不存在）。
 # 非发版的官网内容修正：手动 dispatch 一次即可部署。
+# 版本门禁（T121）：构建前校验 site/data/home/zh.yaml 下载直链资产文件名与版本一致
+# （tag 触发取 tag 版本，手动 dispatch 取 app/build.gradle.kts versionName），不一致即失败显红、不部署；
+# 构建后再校验产物 index.html 含期望直链，防源头字符串未渲染进产物。
 # 构建口径按 OINK 部署文档（https://oink.pgsty.com/zh/docs/admin/deploy/）：
 # GOWORK / HUGO_MODULE_WORKSPACE 关闭、production 环境、--printPathWarnings（告警只读日志、不失败）、
 # --baseURL 取 configure-pages 算出的项目站点地址（https://zsxh.github.io/sofatype/）。
@@ -45,6 +48,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: 门禁：官网下载直链与包版本一致
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            expected="${GITHUB_REF_NAME#v}"
+          else
+            expected=$(grep -oE 'versionName = "[^"]+"' ../app/build.gradle.kts | head -n 1 | cut -d '"' -f2)
+          fi
+          if [ -z "$expected" ]; then
+            echo "::error::无法确定期望版本（tag 或 app/build.gradle.kts versionName）" >&2
+            exit 1
+          fi
+          if ! grep -Fq "releases/latest/download/sofatype-${expected}.apk" data/home/zh.yaml; then
+            actual=$(grep -oE 'sofatype-[0-9][0-9.]*\.apk' data/home/zh.yaml | sort -u | tr '\n' ' ')
+            echo "::error::官网下载直链与包版本不一致：期望 sofatype-${expected}.apk，data/home/zh.yaml 实际 ${actual:-未找到}；请同步下载按钮资产文件名后重新部署" >&2
+            exit 1
+          fi
+          echo "官网下载直链与包版本一致：sofatype-${expected}.apk"
+          echo "SITE_EXPECTED_VERSION=${expected}" >> "$GITHUB_ENV"
+
       - name: 安装 Go（Hugo Module 拉取主题用）
         uses: actions/setup-go@v7
         with:
@@ -73,6 +96,11 @@ jobs:
           hugo --cleanDestinationDir --gc --minify --environment production \
             --printPathWarnings \
             --baseURL "${{ steps.pages.outputs.base_url }}/"
+          if ! grep -Fq "releases/latest/download/sofatype-${SITE_EXPECTED_VERSION}.apk" public/index.html; then
+            echo "::error::构建产物未包含期望下载直链（sofatype-${SITE_EXPECTED_VERSION}.apk），中止部署" >&2
+            exit 1
+          fi
+          echo "构建产物下载直链校验通过：sofatype-${SITE_EXPECTED_VERSION}.apk"
 
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v5
