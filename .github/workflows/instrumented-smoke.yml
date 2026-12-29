@@ -1,0 +1,169 @@
+# T119：CI 接入模拟器 instrumented 冒烟试点（独立 workflow，android-emulator-runner v2）
+#
+# 口径（T119 拍板）：与 ci.yml / release.yml 分离、自设 timeout、互不影响；
+# 模拟器只做逻辑回归：integrationSkipGolden=true 短路 assertGolden 像素比对（截图仍留存，不判失败）；
+# 冒烟 6 场景经 integrationScenarios 参数过滤（T91 场景集）：
+# s02_hide_keycode_back / s03_tap_hide_whitelisted / s04_composition_candidates /
+# s05_language_case_switch / s08_back_exit_gate / s09_hidden_key_passthrough；
+# 冒烟场景集一律 pool-seed 固定池前置（T116 顺序硬约束：install → pool-seed → ime set），
+# 预置 guest 时钟时间戳挡住豆瓣惰性拉取，冒烟全程零豆瓣外联；
+# CI 不装 nix（T100 口径不变），pool-seed 等效步骤 inline bash 实现。
+name: Instrumented Smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instrumented-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: 模拟器 instrumented 冒烟（6 场景）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 配置 JDK 17（Zulu，与 ci.yml 同机制）
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - name: 配置 Gradle（依赖与 wrapper 缓存）
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: 构建 debug 双包（assembleDebug + assembleDebugAndroidTest）
+        run: |
+          BUILD_START=$(date +%s)
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+          echo "SMOKE_BUILD_SEC=$(( $(date +%s) - BUILD_START ))" >> "$GITHUB_ENV"
+
+      - name: 记录模拟器段起点
+        run: echo "SMOKE_EMU_STEP_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: 模拟器 instrumented 冒烟（android-emulator-runner）
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          enable-hw-keyboard: false
+          script: |
+            set -euo pipefail
+            mkdir -p t119-results
+            adb install -r -t app/build/outputs/apk/debug/sofatype-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/sofatype-debug-androidTest.apk
+            # pool-seed 等效步骤（T116 口径）：pm clear → 预置固定池 + guest 时钟时间戳 → 回读核对
+            adb shell pm clear com.sofatype.ime
+            adb push app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt /data/local/tmp/t119-pool-seed.txt
+            adb shell run-as com.sofatype.ime mkdir -p files
+            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-pool-seed.txt files/hotword-movie-pool.txt
+            GUEST_EPOCH=$(adb shell date +%s | tr -d '[:space:]')
+            case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败：${GUEST_EPOCH}" >&2; exit 1;; esac
+            printf 'lastSuccessMs=%s\nlastAttemptMs=%s\n' "$((GUEST_EPOCH * 1000))" "$((GUEST_EPOCH * 1000))" > /tmp/t119-state-seed.txt
+            adb push /tmp/t119-state-seed.txt /data/local/tmp/t119-state-seed.txt
+            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-state-seed.txt files/hotword-movie-state.txt
+            adb shell rm -f /data/local/tmp/t119-pool-seed.txt /data/local/tmp/t119-state-seed.txt
+            adb exec-out run-as com.sofatype.ime cat files/hotword-movie-pool.txt > t119-results/pool-back.txt
+            cmp t119-results/pool-back.txt app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt
+            adb exec-out run-as com.sofatype.ime cat files/hotword-movie-state.txt > t119-results/state-back.txt
+            cat t119-results/state-back.txt
+            adb shell ime set com.sofatype.ime/.SofatypeImeService
+            adb shell settings get secure default_input_method
+            TEST_START=$(date +%s)
+            adb shell am instrument -w \
+              -e class com.sofatype.ime.test.InstrumentedScenarioSuite \
+              -e integrationScenarios s02_hide_keycode_back,s03_tap_hide_whitelisted,s04_composition_candidates,s05_language_case_switch,s08_back_exit_gate,s09_hidden_key_passthrough \
+              -e integrationSkipGolden true \
+              com.sofatype.ime.test/androidx.test.runner.AndroidJUnitRunner | tee t119-results/instrument.log
+            echo "SMOKE_TEST_SEC=$(( $(date +%s) - TEST_START ))" >> "$GITHUB_ENV"
+            # 拉取 results.tsv 与截图（harness 落在 app 外置 files/integration）
+            adb pull /sdcard/Android/data/com.sofatype.ime/files/integration t119-results/ \
+              || echo "adb pull 外置目录失败，改走 run-as 兜底" >&2
+            if [ ! -f t119-results/integration/results.tsv ]; then
+              mkdir -p t119-results/integration/screens
+              adb exec-out run-as com.sofatype.ime cat files/integration/results.tsv > t119-results/integration/results.tsv
+              for f in $(adb shell run-as com.sofatype.ime ls files/integration/screens); do
+                adb exec-out run-as com.sofatype.ime cat "files/integration/screens/$f" > "t119-results/integration/screens/$f"
+              done
+            fi
+            test -f t119-results/integration/results.tsv || { echo "::error::results.tsv 拉取失败" >&2; exit 1; }
+            # 判绿：6 场景逐行核对，状态以 PASS 开头（PASS / PASS_WHITELISTED[...]）判绿，任一非 PASS 判失败
+            FAILURES=""
+            for s in s02_hide_keycode_back s03_tap_hide_whitelisted s04_composition_candidates \
+                     s05_language_case_switch s08_back_exit_gate s09_hidden_key_passthrough; do
+              LINE=$(awk -F '\t' -v id="$s" '$1 == id' t119-results/integration/results.tsv | tail -n 1)
+              STATUS=$(printf '%s' "$LINE" | cut -f2)
+              case "$STATUS" in
+                PASS*) : ;;
+                *) FAILURES="$FAILURES $s=${STATUS:-缺行}" ;;
+              esac
+            done
+            if [ -n "$FAILURES" ]; then
+              echo "::error::冒烟未全 PASS：$FAILURES" >&2
+              exit 1
+            fi
+            echo "SMOKE_ALL_PASS=true" >> "$GITHUB_ENV"
+
+      - name: 汇总（分段计时与结果表）
+        if: always()
+        run: |
+          NOW=$(date +%s)
+          EMU_START=${SMOKE_EMU_STEP_START:-0}
+          TEST_SEC=${SMOKE_TEST_SEC:--1}
+          EMU_TOTAL=$(( EMU_START > 0 ? NOW - EMU_START : 0 ))
+          EMU_PREP=$(( TEST_SEC >= 0 ? EMU_TOTAL - TEST_SEC : EMU_TOTAL ))
+          {
+            echo "## T119 instrumented 冒烟（模拟器逻辑回归，金图像素比对跳过）"
+            echo
+            echo "| 分段 | 秒 |"
+            echo "| --- | --- |"
+            echo "| 构建 | ${SMOKE_BUILD_SEC:-?} |"
+            echo "| 模拟器（镜像安装 + 启动 + 装机 + 拉取） | $EMU_PREP |"
+            echo "| 测试（am instrument） | ${SMOKE_TEST_SEC:-?} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f t119-results/integration/results.tsv ]; then
+            {
+              echo
+              echo "| 场景 | 状态 | 说明 |"
+              echo "| --- | --- | --- |"
+              awk -F '\t' '{ printf "| %s | %s | %s |\n", $1, $2, $3 }' t119-results/integration/results.tsv
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo
+            echo "**results.tsv 不可得（环境级失败）**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${SMOKE_ALL_PASS:-false}" = "true" ]; then
+            echo
+            echo "**冒烟 6 场景全 PASS。**" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo
+            echo "**冒烟未全 PASS（详见上文与 artifact）。**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 上传冒烟产物（失败也上传留档）
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: instrumented-smoke-results
+          path: t119-results
+          if-no-files-found: warn

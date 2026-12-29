@@ -1,0 +1,129 @@
+# T119：豆瓣热词拉取验证（独立 workflow；2026-12-29 二次拍板：非 release.yml 追加 job）
+#
+# 触发时机与 release 完全一致（push tags v*）；与发布 workflow（release.yml）互不依赖、互不影响，
+# release.yml 整文件零改动。允许失败：s12 结果 FAIL_ALLOWED 属预期内结果（豆瓣对数据中心 IP 风控），
+# job 级 continue-on-error=true 不阻塞、不染红发布面板；失败必须有记录说明
+# （results.tsv 状态留痕 + artifact 上传 + job summary）。
+# 链路：装机 → pool-seed 固定池前置（T116 顺序：install → pool-seed → ime set）→ ime set
+# → 定向跑 s12_douban_hotword_fetch（场景内预置过期时间戳 → 键盘拉起触发真实拉取，一轮可达数分钟
+# → 断言 state/池更新 → 收尾恢复固定池）。CI 不装 nix（T100 口径不变），pool-seed 等效步骤 inline bash 实现。
+name: 豆瓣热词拉取验证（T119，允许失败）
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: douban-hotword-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  douban-hotword-verify:
+    name: 豆瓣热词拉取验证（T119，允许失败）
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 配置 JDK 17（Zulu，与 ci.yml 同机制）
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - name: 配置 Gradle（依赖与 wrapper 缓存）
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: 构建 debug 双包（assembleDebug + assembleDebugAndroidTest）
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+
+      - name: 模拟器豆瓣拉取验证（android-emulator-runner）
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          enable-hw-keyboard: false
+          script: |
+            set -euo pipefail
+            mkdir -p t119-douban
+            adb install -r -t app/build/outputs/apk/debug/sofatype-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/sofatype-debug-androidTest.apk
+            # pool-seed 等效步骤（T116 口径）：pm clear → 预置固定池 + guest 时钟时间戳 → 回读核对
+            # s12 场景内自会改写为过期时间戳触发真实拉取；预置值挡住其前 ime set 的惰性拉取
+            adb shell pm clear com.sofatype.ime
+            adb push app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt /data/local/tmp/t119-pool-seed.txt
+            adb shell run-as com.sofatype.ime mkdir -p files
+            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-pool-seed.txt files/hotword-movie-pool.txt
+            GUEST_EPOCH=$(adb shell date +%s | tr -d '[:space:]')
+            case "$GUEST_EPOCH" in ''|*[!0-9]*) echo "::error::guest 时钟读取失败：${GUEST_EPOCH}" >&2; exit 1;; esac
+            printf 'lastSuccessMs=%s\nlastAttemptMs=%s\n' "$((GUEST_EPOCH * 1000))" "$((GUEST_EPOCH * 1000))" > /tmp/t119-state-seed.txt
+            adb push /tmp/t119-state-seed.txt /data/local/tmp/t119-state-seed.txt
+            adb shell run-as com.sofatype.ime cp /data/local/tmp/t119-state-seed.txt files/hotword-movie-state.txt
+            adb shell rm -f /data/local/tmp/t119-pool-seed.txt /data/local/tmp/t119-state-seed.txt
+            adb exec-out run-as com.sofatype.ime cat files/hotword-movie-pool.txt > t119-douban/pool-back.txt
+            cmp t119-douban/pool-back.txt app/src/androidTest/assets/pool-seed/hotword-movie-pool.txt
+            adb shell ime set com.sofatype.ime/.SofatypeImeService
+            adb shell settings get secure default_input_method
+            adb shell am instrument -w \
+              -e class com.sofatype.ime.test.InstrumentedScenarioSuite \
+              -e integrationScenarios s12_douban_hotword_fetch \
+              com.sofatype.ime.test/androidx.test.runner.AndroidJUnitRunner | tee t119-douban/instrument.log
+            # 拉取 results.tsv 与截图；logcat 摘要（豆瓣拉取链路留证）
+            adb pull /sdcard/Android/data/com.sofatype.ime/files/integration t119-douban/ \
+              || echo "adb pull 外置目录失败，改走 run-as 兜底" >&2
+            if [ ! -f t119-douban/integration/results.tsv ]; then
+              mkdir -p t119-douban/integration/screens
+              adb exec-out run-as com.sofatype.ime cat files/integration/results.tsv > t119-douban/integration/results.tsv
+              for f in $(adb shell run-as com.sofatype.ime ls files/integration/screens); do
+                adb exec-out run-as com.sofatype.ime cat "files/integration/screens/$f" > "t119-douban/integration/screens/$f"
+              done
+            fi
+            adb logcat -d | grep -iE 'douban|hotword|IntegrationScenario|ImeKeyTrace' | tail -n 400 > t119-douban/logcat-summary.txt || true
+
+      - name: 结果记录（job summary + 判读）
+        if: always()
+        run: |
+          LINE=$(awk -F '\t' '$1 == "s12_douban_hotword_fetch"' t119-douban/integration/results.tsv 2>/dev/null | tail -n 1)
+          STATUS=$(printf '%s' "$LINE" | cut -f2)
+          {
+            echo "## 豆瓣热词拉取验证（T119，允许失败）"
+            echo
+            echo "本验证独立于发布链：结果成败不影响 release.yml 发布；s12 FAIL_ALLOWED（豆瓣对数据中心 IP 风控）属预期内结果。"
+            echo
+            if [ -f t119-douban/integration/results.tsv ]; then
+              echo "| 场景 | 状态 | 说明 |"
+              echo "| --- | --- | --- |"
+              awk -F '\t' '{ printf "| %s | %s | %s |\n", $1, $2, $3 }' t119-douban/integration/results.tsv
+            else
+              echo "**results.tsv 不可得（环境级失败）**"
+            fi
+            echo
+            case "$STATUS" in
+              PASS) echo "**判读：PASS**，命中条数见说明列。" ;;
+              FAIL_ALLOWED) echo "**判读：FAIL_ALLOWED（允许失败）**，原因见说明列。" ;;
+              *) echo "**判读：环境级失败（无结果行或非预期状态：${STATUS:-空}）**" ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传验证产物（失败也上传留档）
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: douban-hotword-verify-results
+          path: t119-douban
+          if-no-files-found: warn
